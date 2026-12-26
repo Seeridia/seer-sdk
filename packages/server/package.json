@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority-server",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SEER Authority OIDC backend for Fetch, Node.js, Express, Fastify and Hono",
   "license": "Apache-2.0",
   "type": "module",

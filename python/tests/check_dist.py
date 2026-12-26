@@ -41,7 +41,7 @@ def main() -> None:
             "-c",
             "from importlib.util import find_spec; from importlib.metadata import version; "
             "from seer_authority import create_auth; "
-            "assert version('seer-authority') == '0.1.1'; assert find_spec('fastapi') is None",
+            "assert version('seer-authority') == '0.1.2'; assert find_spec('fastapi') is None",
         )
         python = environment("fastapi")
         run(

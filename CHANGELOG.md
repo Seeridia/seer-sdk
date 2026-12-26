@@ -1,9 +1,13 @@
 # Changes
 
-## 0.1.1 · Sign-in assets
+## 0.1.2 · Sign-in assets
 
 - Ship the official SEER vector, button styles and design tokens in the browser package.
 - Keep the preview version aligned across adapters, CLI and Python. Authentication and authorization policies are unchanged.
+
+## 0.1.1 · Unpublished
+
+- The clean install check stopped this tag before publication. Version 0.1.2 restores the server workspace TypeScript lock entry.
 
 ## 0.1.0 · Public preview
 

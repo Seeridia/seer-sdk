@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/create-authority",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Local demo launcher, project setup and safe diagnostics for SEER Authority",
   "license": "Apache-2.0",
   "type": "module",

@@ -2,16 +2,16 @@
 
 [简体中文](https://github.com/Seeridia/seer-sdk/blob/main/python/README.zh-CN.md) · [FastAPI example](https://github.com/Seeridia/seer-sdk/tree/main/examples/fastapi) · [Browser protocol v1](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md)
 
-**0.1.1 public preview** · Python 3.11+ · Apache-2.0
+**0.1.2 public preview** · Python 3.11+ · Apache-2.0
 
 This package runs the OIDC authorization-code flow in your Starlette or FastAPI backend. The browser submits same-origin forms and gets an opaque session cookie. Secrets, codes, PKCE verifiers, token validation and authorization stay on the server.
 
 ## FastAPI quick start
 
-Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.1.1/) in a Python 3.11+ virtual environment.
+Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.1.2/) in a Python 3.11+ virtual environment.
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.1.1' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.1.2' uvicorn
 ```
 
 Plain `seer-authority` includes Starlette. Configure these settings in the server process.

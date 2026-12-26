@@ -79,7 +79,7 @@ function init() {
         (pm === 'npm' ? 'install' : 'add') +
         ' @seeridia/authority-' +
         (['next', 'nuxt'].includes(framework) ? framework : 'server') +
-        '@0.1.1',
+        '@0.1.2',
     )
   for (const [name, body] of files) {
     for (let dir = dirname(file(name)); dir !== root; dir = dirname(dir)) {

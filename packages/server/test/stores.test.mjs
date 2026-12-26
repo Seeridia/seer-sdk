@@ -88,6 +88,12 @@ test('PostgreSQL CAS, TTL, pruning and two auth instances', async (t) => {
     database: 'postgres',
     ssl: false,
   })
+  // pg-pool can resolve end() after scheduling client.end(), before the
+  // sockets have closed. Stopping Postgres then races the final disconnect.
+  const disconnects = []
+  pool.on('connect', (client) => {
+    disconnects.push(new Promise((resolve) => client.once('end', resolve)))
+  })
   let started = false
   try {
     await db.initialise()
@@ -101,6 +107,7 @@ test('PostgreSQL CAS, TTL, pruning and two auth instances', async (t) => {
     assert.equal(await store.prune(), 1)
   } finally {
     await pool.end()
+    await Promise.all(disconnects)
     if (started) await db.stop()
     await cleanup()
   }

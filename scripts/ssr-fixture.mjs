@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Pool } from 'pg'
+import { trackDisconnects } from '../packages/server/test/pool.mjs'
 import EmbeddedPostgres from 'embedded-postgres'
 import { createPostgresStore } from '@seeridia/authority-server'
 import { appUrl, clientId, clientSecret, issuer, setup, cookies } from '../packages/server/test/fixture.mjs'
@@ -24,9 +25,10 @@ export async function fixture(port) {
   })
   const connectionString = 'postgres://app:' + password + '@127.0.0.1:' + port + '/postgres'
   const pool = new Pool({ connectionString })
+  const closePool = trackDisconnects(pool)
   let active = false
   async function close() {
-    await pool.end()
+    await closePool()
     if (active) await db.stop()
     await rm(dir, { recursive: true, force: true })
   }

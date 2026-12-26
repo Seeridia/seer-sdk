@@ -117,7 +117,20 @@ for (const group of ['next', 'nuxt']) {
     console.error(log.join('').slice(-1050))
     throw error
   } finally {
-    app.kill('SIGTERM')
-    await db.close()
+    // Shut down the framework's own database clients before the fixture.
+    try {
+      if (app.exitCode === null && app.signalCode === null) {
+        const stopped = once(app, 'exit')
+        const timer = setTimeout(() => app.kill('SIGKILL'), 10_000)
+        try {
+          app.kill('SIGTERM')
+          await stopped
+        } finally {
+          clearTimeout(timer)
+        }
+      }
+    } finally {
+      await db.close()
+    }
   }
 }

@@ -10,6 +10,7 @@ import test from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import EmbeddedPostgres from 'embedded-postgres'
 import { Pool } from 'pg'
+import { trackDisconnects } from './pool.mjs'
 import { createClient } from 'redis'
 import {
   createAuth,
@@ -88,12 +89,7 @@ test('PostgreSQL CAS, TTL, pruning and two auth instances', async (t) => {
     database: 'postgres',
     ssl: false,
   })
-  // pg-pool can resolve end() after scheduling client.end(), before the
-  // sockets have closed. Stopping Postgres then races the final disconnect.
-  const disconnects = []
-  pool.on('connect', (client) => {
-    disconnects.push(new Promise((resolve) => client.once('end', resolve)))
-  })
+  const closePool = trackDisconnects(pool)
   let started = false
   try {
     await db.initialise()
@@ -106,8 +102,7 @@ test('PostgreSQL CAS, TTL, pruning and two auth instances', async (t) => {
     await store.compareAndSet('expired', null, 'v', Date.now() - 1000)
     assert.equal(await store.prune(), 1)
   } finally {
-    await pool.end()
-    await Promise.all(disconnects)
+    await closePool()
     if (started) await db.stop()
     await cleanup()
   }

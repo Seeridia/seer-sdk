@@ -2,16 +2,16 @@
 
 [简体中文](https://github.com/Seeridia/seer-sdk/blob/main/python/README.zh-CN.md) · [FastAPI example](https://github.com/Seeridia/seer-sdk/tree/main/examples/fastapi) · [Browser protocol v1](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md)
 
-**0.1.4 public preview** · Python 3.11+ · Apache-2.0
+**0.2.0 public preview** · Python 3.11+ · Apache-2.0
 
 This package runs the OIDC authorization-code flow in your Starlette or FastAPI backend. The browser submits same-origin forms and gets an opaque session cookie. Secrets, codes, PKCE verifiers, token validation and authorization stay on the server.
 
 ## FastAPI quick start
 
-Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.1.4/) in a Python 3.11+ virtual environment.
+Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.2.0/) in a Python 3.11+ virtual environment.
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.1.4' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.2.0' uvicorn
 ```
 
 Plain `seer-authority` includes Starlette. Configure these settings in the server process.
@@ -22,6 +22,7 @@ Plain `seer-authority` includes Starlette. Configure these settings in the serve
 | `SEER_CLIENT_ID` | Registered confidential web client ID |
 | `SEER_CLIENT_SECRET` | Secret supplied through your server's secret manager |
 | `SEER_APP_URL` | Canonical site origin, e.g. `https://app.example` |
+| `SEER_FRAME_ORIGIN` | For embedded sign-in only. Set the dedicated HTTPS origin supplied by the issuer. Register your exact site origin and callback. |
 
 Register the exact redirect URI `https://app.example/auth/callback` for this example. Mount the routes before any catch-all route. Put the database in an existing private, writable local directory.
 

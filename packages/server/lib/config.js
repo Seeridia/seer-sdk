@@ -44,6 +44,7 @@ export const digest = (value) => createHash('sha256').update(value).digest('base
 export function configure(options) {
   const production = process.env.NODE_ENV === 'production'
   const {
+    frameOrigin = process.env.SEER_FRAME_ORIGIN,
     appUrl = process.env.SEER_APP_URL,
     issuer = process.env.SEER_ISSUER,
     clientId = process.env.SEER_CLIENT_ID,
@@ -60,7 +61,17 @@ export function configure(options) {
     fetch,
   } = options
   const app = checkedUrl(appUrl, 'SEER_APP_URL', production)
+  const frame = frameOrigin === undefined ? null : checkedUrl(frameOrigin, 'SEER_FRAME_ORIGIN', production)
   const provider = checkedUrl(issuer, 'SEER_ISSUER', production)
+  // Ports do not isolate cookies. The frame needs its own host.
+  if (
+    frame &&
+    (frame.origin !== frameOrigin ||
+      frame.hostname.includes('*') ||
+      frame.hostname === app.hostname ||
+      frame.hostname === provider.hostname)
+  )
+    throw new TypeError('Invalid SEER_FRAME_ORIGIN')
   if (app.pathname !== '/' || issuer.includes('/.well-known/'))
     throw new TypeError('Expected an application origin and an issuer URL')
   required(clientId, 'SEER_CLIENT_ID')
@@ -89,6 +100,7 @@ export function configure(options) {
   return {
     issuer,
     provider,
+    frameOrigin: frame?.origin,
     clientId,
     clientSecret,
     publicIdSecret,

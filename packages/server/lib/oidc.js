@@ -63,10 +63,10 @@ export function provider(config) {
     }))
   }
 
-  async function begin(method) {
+  async function begin(method, embedded) {
     const connection = await client()
     const checks = {
-      expectedState: oidc.randomState(),
+      expectedState: (embedded ? 'frame.' : '') + oidc.randomState(),
       expectedNonce: oidc.randomNonce(),
       pkceCodeVerifier: oidc.randomPKCECodeVerifier(),
       idTokenExpected: true,

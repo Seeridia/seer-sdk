@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0 · Embedded sign-in
+
+- Sign in without leaving the application in HTML, React, Vue, Svelte, Next.js and Nuxt. Register the parent origin and configure a dedicated HTTPS frame origin on the server.
+- Verify the embedded result on Node.js and Python backends before resuming a protected action.
+- Generate frontend examples with the CLI and check configuration with `doctor --offline --embedded`.
+- Use eight pairs of portrait and landscape SVGs from the browser package.
+
 ## 0.1.4 · Sign-in assets
 
 - Ship the official SEER vector, button styles and design tokens in the browser package.

@@ -1,18 +1,18 @@
 <script>
   import { getDefaultAuth, loginLabel } from '@seeridia/authority'
   import { onMount } from 'svelte'
-  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, fallback=true, children } = $props()
+  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, container, fallback=true, children } = $props()
   let state = $state(client.getSnapshot())
   onMount(() => {
     const stop=client.subscribe(next=>{state=next})
     if(client.getSnapshot().status==='loading') void client.getSession()
-    return stop
+    return () => { stop(); if (mode==='embedded' && client.getSnapshot().phase==='waiting') void client.cancel() }
   })
   function submit(e) {
     e.preventDefault()
     if(state.phase==='waiting') return void client.cancel()
     if(state.phase==='unconfirmed')return void client.getSession()
-    client.signIn({mode:state.phase==='blocked'?'redirect':mode,method,returnTo,fallback})
+    client.signIn({mode:state.phase==='blocked'?'redirect':mode,method,returnTo,fallback,locale,container})
   }
 </script>
 <form class="seer-inline" action={client.basePath + '/login'} method="post" onsubmit={submit}>

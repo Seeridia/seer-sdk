@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "Framework-neutral, same-origin SEER Authority sign-in and sessions",
   "license": "Apache-2.0",
   "type": "module",
@@ -25,7 +25,8 @@
     "brand/tokens.json",
     "brand/preview.html",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "brand/visuals"
   ],
   "exports": {
     ".": {
@@ -36,6 +37,23 @@
     "./brand/seer.svg": "./brand/seer.svg",
     "./brand/button.css": "./brand/button.css",
     "./brand/tokens.json": "./brand/tokens.json",
-    "./brand/preview.html": "./brand/preview.html"
+    "./brand/preview.html": "./brand/preview.html",
+    "./brand/visuals/a.svg": "./brand/visuals/a.svg",
+    "./brand/visuals/a-wide.svg": "./brand/visuals/a-wide.svg",
+    "./brand/visuals/b.svg": "./brand/visuals/b.svg",
+    "./brand/visuals/b-wide.svg": "./brand/visuals/b-wide.svg",
+    "./brand/visuals/c.svg": "./brand/visuals/c.svg",
+    "./brand/visuals/c-wide.svg": "./brand/visuals/c-wide.svg",
+    "./brand/visuals/d.svg": "./brand/visuals/d.svg",
+    "./brand/visuals/d-wide.svg": "./brand/visuals/d-wide.svg",
+    "./brand/visuals/e.svg": "./brand/visuals/e.svg",
+    "./brand/visuals/e-wide.svg": "./brand/visuals/e-wide.svg",
+    "./brand/visuals/f.svg": "./brand/visuals/f.svg",
+    "./brand/visuals/f-wide.svg": "./brand/visuals/f-wide.svg",
+    "./brand/visuals/g.svg": "./brand/visuals/g.svg",
+    "./brand/visuals/g-wide.svg": "./brand/visuals/g-wide.svg",
+    "./brand/visuals/h.svg": "./brand/visuals/h.svg",
+    "./brand/visuals/h-wide.svg": "./brand/visuals/h-wide.svg",
+    "./brand/visuals/index.html": "./brand/visuals/index.html"
   }
 }

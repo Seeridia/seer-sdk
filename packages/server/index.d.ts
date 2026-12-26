@@ -108,6 +108,8 @@ export type AccessPolicy = (input: ServerSession & { request: Request }) => Awai
 
 export interface AuthOptions extends Partial<SessionBridge> {
   issuer?: string
+  /** Exact, trusted Authority frame origin for this issuer. Server only. */
+  frameOrigin?: string
   clientId?: string
   clientSecret?: string
   appUrl?: string

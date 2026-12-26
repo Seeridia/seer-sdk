@@ -1,11 +1,13 @@
 # @seeridia/authority-server
 
-SEER public preview 0.1.4 · Apache-2.0 · ESM on Node.js 24 or newer.
+SEER public preview 0.2.0 · Apache-2.0 · ESM on Node.js 24 or newer.
+
+[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.2.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.2.0) · [Access checks](https://authority-docs.seeridia.top/en/access/) · [排查登录问题](https://authority-docs.seeridia.top/troubleshooting/)
 
 Run the OIDC client and site sessions on the backend. The browser uses the [same-origin v1 protocol](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Client credentials, provider tokens, OIDC subject and admission IDs stay on the server.
 
 ```sh
-npm install @seeridia/authority-server@0.1.4 express@5 pg
+npm install @seeridia/authority-server@0.2.0 express@5 pg
 ```
 
 ```js
@@ -28,21 +30,21 @@ app.listen(3000, '127.0.0.1')
 
 ## Configure a confidential web client
 
-Register the exact public redirect URI `<SEER_APP_URL>/auth/callback`. Keep the scheme, port, path and trailing slash consistent. Use the configured route prefix in place of `/auth` when changing `basePath`.
+Register the exact public redirect URI `<SEER_APP_URL>/auth/callback`. Keep the scheme, port, path and trailing slash consistent. Use the configured route prefix in place of `/auth` when changing `basePath`. Register separate development and production clients. Use [the frame configuration](#embedded-sign-in) for same-page sign-in.
 
-| Option | Environment default | Meaning |
-| --- | --- | --- |
-| `issuer` | `SEER_ISSUER` | Exact provider issuer, including its path |
-| `clientId` | `SEER_CLIENT_ID` | Registered confidential client |
-| `clientSecret` | `SEER_CLIENT_SECRET` | Server-only client secret |
-| `appUrl` | `SEER_APP_URL` | Public site origin without a path |
-| `basePath` | `/auth` | Same prefix as the browser client |
-| `scopes` | `['openid']` | Always includes `openid`. Add `profile` or `email` only as needed |
-| `sessionTtlMs` | 28,800,000 | Absolute session lifetime, capped by any admission expiry |
-| `transactionTtlMs` | 600,000 | Total lifetime for callback and popup pickup |
-| `publicIdSecret` | Client secret | Set an independent, stable secret across replicas for public IDs that survive client secret rotation |
-| `store` | Development memory | Required persistent store in production, including with host sessions |
-| `fetch` | Platform Fetch | Optional trusted OIDC transport, including for in-process tests |
+| Option             | Environment default  | Meaning                                                                                              |
+| ------------------ | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `issuer`           | `SEER_ISSUER`        | Exact provider issuer, including its path                                                            |
+| `clientId`         | `SEER_CLIENT_ID`     | Registered confidential client                                                                       |
+| `clientSecret`     | `SEER_CLIENT_SECRET` | Server-only client secret                                                                            |
+| `appUrl`           | `SEER_APP_URL`       | Public site origin without a path                                                                    |
+| `basePath`         | `/auth`              | Same prefix as the browser client                                                                    |
+| `scopes`           | `['openid']`         | Always includes `openid`. Add `profile` or `email` only as needed                                    |
+| `sessionTtlMs`     | 28,800,000           | Absolute session lifetime, capped by any admission expiry                                            |
+| `transactionTtlMs` | 600,000              | Total lifetime for callback and popup pickup                                                         |
+| `publicIdSecret`   | Client secret        | Set an independent, stable secret across replicas for public IDs that survive client secret rotation |
+| `store`            | Development memory   | Required persistent store in production, including with host sessions                                |
+| `fetch`            | Platform Fetch       | Optional trusted OIDC transport, including for in-process tests                                      |
 
 `createAuth(options)` is synchronous. Configuration errors fail immediately. The first login or valid callback starts discovery. Concurrent requests share the discovery promise. Failed discovery can be retried on a new login.
 
@@ -81,12 +83,12 @@ export async function pageSession(request) {
 
 Each subpath exports the core options, errors and stores. Install the matching optional peer. Start a local demo from this package directory with the four settings above, a registered callback and a provider reachable from the server. The examples listen on loopback port 3000 or `PORT`. They use development memory.
 
-| Import suffix | Mount | Protected API | Runnable demo |
-| --- | --- | --- | --- |
-| `/node` | `createServer(auth.handler())` | `auth.guard(toRequest(req, auth.appUrl))` and `sendResponse(res, response)` | `node examples/node.mjs` |
-| `/express` | `app.use(auth.basePath, auth.router())` | `auth.requireSession(policy?)`, then `req.auth` | `node examples/express.mjs` |
-| `/fastify` | `await app.register(auth.plugin())` | `{ preHandler: auth.requireSession(policy) }`, then `req.auth` | `node examples/fastify.mjs` |
-| `/hono` | `app.all(auth.basePath + '/*', auth.handler())` | `auth.requireSession(policy?)`, then `c.get('auth')` | `node examples/hono.mjs` with `@hono/node-server` |
+| Import suffix | Mount                                           | Protected API                                                               | Runnable demo                                     |
+| ------------- | ----------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------- |
+| `/node`       | `createServer(auth.handler())`                  | `auth.guard(toRequest(req, auth.appUrl))` and `sendResponse(res, response)` | `node examples/node.mjs`                          |
+| `/express`    | `app.use(auth.basePath, auth.router())`         | `auth.requireSession(policy?)`, then `req.auth`                             | `node examples/express.mjs`                       |
+| `/fastify`    | `await app.register(auth.plugin())`             | `{ preHandler: auth.requireSession(policy) }`, then `req.auth`              | `node examples/fastify.mjs`                       |
+| `/hono`       | `app.all(auth.basePath + '/*', auth.handler())` | `auth.requireSession(policy?)`, then `c.get('auth')`                        | `node examples/hono.mjs` with `@hono/node-server` |
 
 Express TypeScript users should install `@types/express`. Hono exports `AuthEnv` for `new Hono<AuthEnv>()`. Use one auth instance per application and store. Keep request and user data local to each request.
 
@@ -94,14 +96,14 @@ Express TypeScript users should install `@types/express`. Hono exports `AuthEnv`
 
 ```html
 <form method="post" action="/auth/login">
-  <input type="hidden" name="returnTo" value="/drafts">
+  <input type="hidden" name="returnTo" value="/drafts" />
   <button>Sign in</button>
   <button name="method" value="github">GitHub</button>
   <button name="method" value="passkey">Passkey</button>
 </form>
 ```
 
-All POSTs require an exact Origin and URL-encoded forms. Only local return paths are accepted. The server uses `openid-client` 6.9.1, code flow, client_secret_basic, S256, state and nonce. Discovery must match the issuer and advertise same-origin endpoints, S256, RS256 and Basic authentication. The callback requires the exact [RFC 9207 issuer](https://www.rfc-editor.org/rfc/rfc9207.html) and a single code or error. The server enables [JWS signature checks](https://github.com/panva/openid-client/blob/v6.9.1/docs/functions/enableNonRepudiationChecks.md) and fetches UserInfo via GET with the verified subject.
+All POSTs require an exact Origin and URL-encoded forms. Use `Referrer-Policy: same-origin` on the sign-in page. A page-wide `no-referrer` policy can make a form submit with a null Origin, which the server rejects. Only local return paths are accepted. The server uses `openid-client` 6.9.1, code flow, client_secret_basic, S256, state and nonce. Discovery must match the issuer and advertise same-origin endpoints, S256, RS256 and Basic authentication. The callback requires the exact [RFC 9207 issuer](https://www.rfc-editor.org/rfc/rfc9207.html) and a single code or error. The server enables [JWS signature checks](https://github.com/panva/openid-client/blob/v6.9.1/docs/functions/enableNonRepudiationChecks.md) and fetches UserInfo via GET with the verified subject.
 
 The default redirect is a 303 to the validated return path. The browser SDK adds a random 32-character lower-hex `attempt` for a popup. Only the initiating browser can claim the result. The popup sends only `{type:"ready"}` on `seer.auth.<attempt>`. The original page can poll POST `/complete` with `attempt`. A 202 is pending. After a 200 re-read GET `/session`. A 403 review contains only the public reference. A replacement login or logout invalidates the pending flow. Expired or consumed attempts return `attempt_expired`.
 
@@ -109,7 +111,21 @@ Starting a login switches accounts immediately. The built-in store revokes the o
 
 POST `/cancel` with the same `attempt` even if `/complete` is in flight. Cancellation returns 204 and can revoke that attempt's new session after the browser has processed Set-Cookie. An unrelated attempt leaves the current session intact. With host-owned sessions, a cancellation already sent with only the login cookie can race a committed response. A 409 `already_committed` means the host cookie was unavailable to revoke. Recheck `/session` after completion settles and retry `/cancel` with the same attempt and current cookies.
 
-POST `/logout` revokes the current site's session, clears cookies and cancels pending work. The central session and other applications remain independent. SDK cookies are HttpOnly, SameSite=Lax, Path=/, host-only and Secure on HTTPS. Successful login rotates the session proof. Ordinary sessions have an absolute lifetime with no online provider revocation check.
+POST `/logout` revokes the current site's session, clears cookies and cancels pending work. The central session and other applications remain independent. In the 0.2.0 public preview, SDK cookies are HttpOnly, SameSite=Lax, Path=/, host-only and Secure on HTTPS. Successful login rotates the session proof. Ordinary sessions have an absolute lifetime with no online provider revocation check.
+
+### Embedded sign-in
+
+Use the same browser and server SDK version with a frame-enabled identity provider for the following flow.
+
+1. Register the parent page's exact origin as `SEER_APP_URL`, for example `https://blog.example.com`. Register its full callback separately, for example `https://blog.example.com/auth/callback`. The callback origin must match the parent. Repeat for each environment.
+2. Configure the server option `frameOrigin` or its environment default `SEER_FRAME_ORIGIN` using the dedicated HTTPS origin supplied for this issuer. Its host must be separate from the app, issuer and admission service. Omit paths, trailing slashes, wildcards, credentials, queries and fragments. Never accept it from browser input. Leave it unset when unused.
+3. Serve the article and `/auth` on one secure origin. Check that browser and proxy policies allow the isolated frame and its return to the same-origin callback. Keep credentials and identity prompts in the provider frame.
+4. The browser submits a form with `attempt`, `returnTo` and `mode=embedded` to `/auth/login` inside an empty iframe. The server returns a 303 to the configured frame service with the authorization request, state, nonce and PKCE challenge. Omit `prompt` and `method`. The usual callback checks still apply, including the issuer.
+5. The host callback sends `seer:ready` with the attempt to its own origin. The parent checks origin, frame window and attempt. The browser calls `/auth/complete` for the backend to verify the one-time result. Confirm the same public user through `/auth/session` before resuming the interrupted action.
+
+Use the CLI's offline frame check, then verify the provider binding and registration separately. Exercise missing registration, denial, cancellation, timeout, expired or repeated callbacks, and account switching. Keep the draft intact. Check protected routes after logout and revocation before claiming existing sessions have ended.
+
+中文 · 父页面来源必须与回调来源一致。服务端的 `SEER_FRAME_ORIGIN` 指向身份中心提供的独立 HTTPS 来源。只在本站会话确认后恢复操作，退出和撤权需通过受保护接口另行验证。
 
 ## Existing accounts and authorization
 
@@ -162,13 +178,13 @@ Persist the supplied `StoredSession` intact, including `clientId`, any `accessId
 
 ## Enhanced admission
 
-Install `@seeridia/authority-admission@0.1.4` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
+Install `@seeridia/authority-admission@0.2.0` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
 
-| Hook | Extra input beyond `issuer`, `subject`, `clientId` | Result |
-| --- | --- | --- |
-| `exchange` | Verified `idToken` | `{ accessId, expiresAt }` or `null` |
-| `check` | Stored `accessId` | Same access ID and current expiry, or `null` |
-| `release` | Stored `accessId` | `void` |
+| Hook       | Extra input beyond `issuer`, `subject`, `clientId` | Result                                       |
+| ---------- | -------------------------------------------------- | -------------------------------------------- |
+| `exchange` | Verified `idToken`                                 | `{ accessId, expiresAt }` or `null`          |
+| `check`    | Stored `accessId`                                  | Same access ID and current expiry, or `null` |
+| `release`  | Stored `accessId`                                  | `void`                                       |
 
 Return `null` for an explicit denial. Throw for outages. Enforce timeouts in the adapter. Every authenticated read and popup pickup must pass a live check. Missing, expired and mismatched grants fail closed. Local policies run after admission. Standard and enhanced sessions are incompatible. Logout commits local invalidation before best-effort release. Abandoned results eventually expire, so the provider must enforce its own grant lifetime.
 

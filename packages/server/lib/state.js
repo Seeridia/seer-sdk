@@ -100,7 +100,7 @@ export function state(config, request) {
       const { checks, attempt } = current
       current.phase = 'verifying'
       delete current.checks
-      return { checks, attempt }
+      return { checks, attempt, embedded: current.embedded === true }
     })
   }
 
@@ -118,6 +118,7 @@ export function state(config, request) {
     return changeFlow((current, record) => {
       if (current.original !== original) throw expired()
       if (current.attempt !== attempt) throw expired()
+      if (current.phase === 'cancelled') throw new Failure('cancelled', 409)
       if (['open', 'verifying'].includes(current.phase)) return null
       if (current.phase !== 'ready') throw expired()
       const { result, returnTo } = current
@@ -170,7 +171,13 @@ export function state(config, request) {
           return null
         if (record.flow.phase === 'committed') throw new Failure('already_committed', 409)
         const previous = record.flow.result?.session
-        delete record.flow
+        if (record.flow.embedded) {
+          // A late iframe poll can distinguish cancellation until the original expiry.
+          record.flow.phase = 'cancelled'
+          delete record.flow.checks
+          delete record.flow.result
+          delete record.flow.returnTo
+        } else delete record.flow
         return { previous }
       })
       if (cancelled) return cancelled

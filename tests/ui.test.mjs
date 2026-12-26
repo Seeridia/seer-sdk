@@ -1,16 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:http'
+import { createServer, request } from 'node:http'
+import { createServer as createSecureServer } from 'node:https'
+import { execFileSync, spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
+import { text } from 'node:stream/consumers'
+import { createHash, X509Certificate } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { once } from 'node:events'
-import { chromium } from '@playwright/test'
+import { chromium, expect } from '@playwright/test'
 import express from 'express'
 import fastify from 'fastify'
 import { Hono } from 'hono'
 import { createAuth as expressAuth } from '@seeridia/authority-server/express'
 import { createAuth as honoAuth } from '@seeridia/authority-server/hono'
 import { createAuth as fastifyAuth } from '@seeridia/authority-server/fastify'
-import { toRequest, sendResponse } from '@seeridia/authority-server/node'
+import { createAuth, toRequest, sendResponse } from '@seeridia/authority-server/node'
 import { bundle, html } from '../scripts/bundle.mjs'
 import { provider } from '../packages/server/test/fixture.mjs'
 const style = readFileSync(new URL(import.meta.resolve('@seeridia/authority/style.css')))
@@ -22,17 +27,22 @@ const entries = [
   ['vue', 'express'],
   ['svelte', 'fastify'],
 ]
-for (const [ui, backend] of entries)
-  test(ui + ' × ' + backend + ' popup, host access, logout and preserved draft', async (t) => {
-    const js = await bundle(ui)
+const cases = [true, false].flatMap((embedded) => entries.map(([ui, backend]) => [ui, backend, embedded]))
+for (const [ui, backend, embedded] of cases) {
+  const name = ui + ' × ' + backend + (embedded ? ' embedded' : ' popup')
+  test(name + ', host access, logout and preserved draft', async (t) => {
+    const js = await bundle(ui, embedded)
     // Hold the first redirect so the temporary Cancel action can be inspected.
     const authorize = Promise.withResolvers()
+    const cancelResponse = Promise.withResolvers()
     let api
     const server = createServer((req, res) => {
-      if (req.headers.host === new URL(issuer).host && req.url.startsWith('/path/oidc/authorize?')) {
-        const location = idp.callback(new URL(req.url, issuer)).href
+      const endpoint = embedded ? '/api/v1/frame?' : '/path/oidc/authorize?'
+      if (req.headers.host === new URL(authorityOrigin).host && req.url.startsWith(endpoint)) {
+        const location = idp.callback(new URL(req.url, authorityOrigin)).href
         return authorize.promise.then(() => res.writeHead(302, { location }).end())
       }
+      if (req.url === '/auth/cancel') return cancelResponse.promise.then(() => api(req, res))
       if (req.url === '/app.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(js)
       if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(style)
       if (req.url === '/button.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(brand)
@@ -49,11 +59,12 @@ for (const [ui, backend] of entries)
     const appUrl = 'http://127.0.0.1:' + server.address().port
     // Serve the actual redirect chain on two different loopback origins.
     // Playwright routing may only see the first URL in a redirect chain.
-    const issuer = 'http://localhost:' + server.address().port + '/path/oidc'
-    const idp = provider({ issuer })
+    const authorityOrigin = 'http://localhost:' + server.address().port
+    const idp = provider({ issuer: embedded ? 'https://[::1]/path/oidc' : authorityOrigin + '/path/oidc' })
     let review = false
     const options = {
       ...idp.options,
+      frameOrigin: embedded ? authorityOrigin : undefined,
       appUrl,
       scopes: ['profile'],
       resolveUser: ({ user }) => (review ? { status: 'review', reference: 'pending-42' } : user),
@@ -115,8 +126,34 @@ for (const [ui, backend] of entries)
     assert.match(await mask(login), /\/seer\.svg/)
     assert.equal((await login.boundingBox()).height, 46)
     await login.focus()
-    await login.press('Enter')
-    assert.equal(await mask(page.getByRole('button', { name: 'Cancel' })), 'none')
+    await Promise.all([
+      embedded && page.waitForRequest((r) => new URL(r.url()).pathname === '/api/v1/frame'),
+      login.press('Enter'),
+    ])
+    if (embedded) {
+      const dialog = page.getByRole('dialog')
+      await dialog.waitFor()
+      assert.equal(ctx.pages().length, 1)
+      assert.equal(page.url(), appUrl + '/')
+      await page.evaluate(() =>
+        window.postMessage({ type: 'seer:ready', attempt: 'a'.repeat(32) }, location.origin),
+      )
+      assert.equal(await status(), 401)
+      if (ui === 'vue') await page.keyboard.press('Escape')
+      else await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toHaveCount(0)
+      // The trigger remains disabled while cancellation is in flight.
+      await expect(login).toBeDisabled()
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      )
+      cancelResponse.resolve()
+      await expect(page.getByRole('status')).toHaveText('Sign-in cancelled')
+      await expect(login).toBeFocused()
+      assert.equal(await status(), 401)
+      await login.press('Enter')
+      await dialog.waitFor()
+    } else assert.equal(await mask(page.getByRole('button', { name: 'Cancel' })), 'none')
     authorize.resolve()
     await logout.waitFor()
     assert.equal(await mask(logout), 'none')
@@ -132,7 +169,7 @@ for (const [ui, backend] of entries)
     await login.click()
     await page.getByText(/pending-42/).waitFor()
     assert.equal(await status(), 401)
-    if (ui === 'html') {
+    if (ui === 'html' && !embedded) {
       review = false
       await page.evaluate(() => {
         window.open = () => null
@@ -144,3 +181,229 @@ for (const [ui, backend] of entries)
     assert.deepEqual(errors, [])
     assert.equal(idp.failures.length, 0)
   })
+}
+
+// A redirect-only fixture never commits a cross-site document in the frame.
+// Use a loopback-only, ephemeral certificate and trust only its key in this browser.
+function loopbackTLS() {
+  const pem = execFileSync(
+    'openssl',
+    [
+      'req',
+      '-new',
+      '-x509',
+      '-newkey',
+      'ec',
+      '-pkeyopt',
+      'ec_paramgen_curve:P-256',
+      '-nodes',
+      '-keyout',
+      '-',
+      '-days',
+      '1',
+      '-subj',
+      '/CN=localhost',
+      '-addext',
+      'subjectAltName=DNS:localhost,IP:127.0.0.1',
+      '-addext',
+      'basicConstraints=critical,CA:FALSE',
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+  const key = new X509Certificate(pem).publicKey.export({ type: 'spki', format: 'der' })
+  return { tls: { key: pem, cert: pem }, pin: createHash('sha256').update(key).digest('base64') }
+}
+
+async function fastapiServer(t, sitePort) {
+  const child = spawn(process.env.PYTHON, ['-B', 'tests/embedded_server.py', String(sitePort)], {
+    cwd: new URL('../python/', import.meta.url),
+    env: { ...process.env, PYTHONPATH: 'src' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  t.after(() => child.kill())
+  const port = await new Promise((resolve, reject) => {
+    child.once('error', reject)
+    child.once('exit', () => reject(new Error('FastAPI exited before startup')))
+    createInterface({ input: child.stdout }).once('line', (line) => resolve(Number(line)))
+  })
+  return (req, res) => {
+    const upstream = request(
+      {
+        host: '127.0.0.1',
+        port,
+        method: req.method,
+        path: req.url,
+        headers: { ...req.headers, 'x-forwarded-proto': 'https' },
+      },
+      (response) => {
+        res.writeHead(response.statusCode, response.headers)
+        response.pipe(res)
+      },
+    )
+    upstream.on('error', () => res.destroy())
+    req.pipe(upstream)
+  }
+}
+
+// As in tests/interop, set PYTHON to an environment with the FastAPI test dependencies.
+for (const backend of process.env.PYTHON ? ['Node', 'FastAPI'] : ['Node']) {
+  test(backend + ' HTTPS cross-site frame with third-party cookies blocked', (t) => crossSite(t, backend))
+}
+
+async function crossSite(t, backend) {
+  const { tls, pin } = loopbackTLS()
+  const js = await bundle('html', true)
+  const callbacks = []
+  let partitioned, unpartitioned, api
+  let holdCompletion, holdSession
+  const server = createSecureServer(tls, async (req, res) => {
+    if (req.headers.host === new URL(frameOrigin).host && req.url.startsWith('/api/v1/frame?')) {
+      const url = new URL(req.url, frameOrigin)
+      if (url.searchParams.get('redirect_uri') !== appUrl + '/auth/callback') return res.writeHead(400).end()
+      if (req.method === 'GET') {
+        res.writeHead(200, {
+          'content-type': 'text/html',
+          'set-cookie': [
+            '__Host-isolated=1; Path=/; Secure; HttpOnly; SameSite=None; Partitioned',
+            '__Host-global=1; Path=/; Secure; HttpOnly; SameSite=None',
+          ],
+        })
+        return res.end(
+          '<form method="post"><button>Allow</button><button name="action" value="cancel">Cancel</button></form>',
+        )
+      }
+      partitioned = !!req.headers.cookie?.includes('__Host-isolated=')
+      unpartitioned = !!req.headers.cookie?.includes('__Host-global=')
+      if ((await text(req)) === 'action=cancel') {
+        const denied = new URL('/auth/callback', appUrl)
+        denied.search = new URLSearchParams({
+          error: 'access_denied',
+          iss: idp.options.issuer,
+          state: url.searchParams.get('state'),
+        })
+        return res.writeHead(303, { location: denied.href }).end()
+      }
+      if (backend === 'FastAPI') return api(req, res)
+      const location = idp.callback(url).href
+      return res.writeHead(303, { location }).end()
+    }
+    if (req.url === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end(html)
+    if (req.url === '/app.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(js)
+    if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(style)
+    if (req.url.startsWith('/auth/callback?')) {
+      callbacks.push({
+        site: req.headers['sec-fetch-site'],
+        dest: req.headers['sec-fetch-dest'],
+        binding: /(?:\.login|-browser)=/.test(req.headers.cookie ?? ''),
+      })
+    }
+    if (req.url === '/auth/complete' && holdCompletion)
+      return holdCompletion.promise.then(() => api(req, res))
+    if (req.url === '/auth/session' && holdSession) return holdSession.promise.then(() => api(req, res))
+    return api(req, res)
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  const appUrl = 'https://127.0.0.1:' + server.address().port
+  const frameOrigin = 'https://localhost:' + server.address().port
+  // Only the fixture transport sees the issuer. Its host is separate from the iframe.
+  const idp = provider({ issuer: 'https://[::1]/path/oidc' })
+  api =
+    backend === 'FastAPI'
+      ? await fastapiServer(t, server.address().port)
+      : createAuth({ ...idp.options, appUrl, frameOrigin }).handler()
+  const browser = await chromium.launch({
+    channel: existsSync(chromium.executablePath()) ? undefined : 'chrome',
+    args: ['--ignore-certificate-errors-spki-list=' + pin, '--test-third-party-cookie-phaseout'],
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage({
+    viewport: backend === 'Node' ? { width: 360, height: 740 } : { width: 1280, height: 820 },
+  })
+  page.setDefaultTimeout(10000)
+  const cdp = await page.context().newCDPSession(page)
+  await page.goto(appUrl)
+  await cdp.send('Network.enable')
+  await cdp.send('Network.setCookieControls', { enableThirdPartyCookieRestriction: true })
+  await page.reload()
+  const draft = page.getByLabel('Draft')
+  const login = page.getByRole('button', { name: 'Sign in with SEER' })
+  const session = () => page.evaluate(async () => (await (await fetch('/auth/session')).json()).status)
+  await draft.fill('A post')
+  await page.addStyleTag({ content: 'body { padding-block: 100vh; }' })
+  await page.evaluate(() => scrollTo(0, innerHeight))
+  const scroll = await page.evaluate(() => scrollY)
+  assert.ok(scroll > 0)
+  await login.click()
+  const allow = page.frameLocator('iframe').getByRole('button', { name: 'Allow' })
+  await allow.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('status')).toHaveText('Sign-in cancelled')
+  await expect(login).toBeFocused()
+  assert.equal(await session(), 'anonymous')
+  assert.equal(await page.evaluate(() => scrollY), scroll)
+  await login.press('Enter')
+  await allow.waitFor()
+  holdSession = Promise.withResolvers()
+  const callback = page.waitForResponse((r) => r.url().startsWith(appUrl + '/auth/callback?'))
+  await allow.click()
+  const first = await callback
+  assert.equal(partitioned, true)
+  assert.equal(unpartitioned, false)
+  assert.equal(first.status(), 200)
+  assert.equal(first.headers()['x-frame-options'], 'SAMEORIGIN')
+  assert.equal(await first.headerValue('set-cookie'), null)
+  await expect(page.getByRole('status')).toHaveText('Checking session…')
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  holdSession.resolve()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  assert.deepEqual(callbacks, [
+    { site: 'cross-site', dest: 'iframe', binding: false },
+    { site: 'same-origin', dest: 'iframe', binding: true },
+  ])
+  assert.equal(await session(), 'authenticated')
+  const sessionCookie = (await page.context().cookies(appUrl)).find((c) => /[.-]session$/.test(c.name))
+  assert.ok(sessionCookie?.secure && sessionCookie.httpOnly && sessionCookie.sameSite === 'Lax')
+  assert.equal(page.context().pages().length, 1)
+  assert.equal(page.url(), appUrl + '/')
+  assert.equal(await page.evaluate(() => scrollY), scroll)
+  assert.equal(await draft.inputValue(), 'A post')
+  if (backend === 'Node') assert.equal(idp.calls.token, 1)
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(login).toBeEnabled()
+  assert.equal(await session(), 'anonymous')
+
+  // SEER returns the standard access_denied for cancellation inside the frame.
+  await login.click()
+  await page.frameLocator('iframe').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('status')).toHaveText('Access denied')
+  await expect(login).toBeFocused()
+  assert.equal(await session(), 'anonymous')
+
+  // Expiry must win even while a completion poll is in flight.
+  await page.clock.install()
+  holdCompletion = Promise.withResolvers()
+  const poll = page.waitForRequest(appUrl + '/auth/complete')
+  await login.click()
+  await allow.waitFor()
+  await page.clock.fastForward(175000)
+  await poll
+  await page.clock.fastForward(5001)
+  await expect(page.getByRole('status')).toHaveText('Sign-in expired. Try again.')
+  await expect(login).toBeFocused()
+  const late = page.waitForResponse(appUrl + '/auth/complete')
+  holdCompletion.resolve()
+  const rejected = await late
+  assert.equal(rejected.status(), 409)
+  assert.deepEqual(await rejected.json(), { error: 'cancelled' })
+  assert.equal(await rejected.headerValue('set-cookie'), null)
+  assert.equal(await session(), 'anonymous')
+  assert.equal(await draft.inputValue(), 'A post')
+  assert.equal(await page.evaluate(() => scrollY), scroll)
+}

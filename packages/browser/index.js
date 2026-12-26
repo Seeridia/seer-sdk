@@ -129,11 +129,29 @@ export function createAuth(options = {}) {
     }
     return state
   }
-  function clear(item) {
+  function restoreFocus(item) {
+    if (!item.trigger) return
+    // Let framework subscribers re-enable the trigger. Don't steal focus if
+    // the user has already continued editing while the request was pending.
+    requestAnimationFrame(() => {
+      if (!disposed && !current && item.trigger.isConnected && document.activeElement === document.body)
+        item.trigger.focus({ preventScroll: true })
+    })
+  }
+  function clear(item, restore = true) {
     if (item !== current) return
     current = undefined
     clearTimeout(item.timer)
+    clearTimeout(item.deadline)
     item.channel?.close()
+    if (item.frame) {
+      window.removeEventListener('message', item.onMessage)
+      item.dialog?.close()
+      item.dialog?.remove()
+      item.frame.remove()
+      if (restore) restoreFocus(item)
+      return
+    }
     try {
       item.popup.close()
     } catch {}
@@ -141,7 +159,7 @@ export function createAuth(options = {}) {
   async function cancel(phase = 'cancelled') {
     if (!current) return state
     const item = current
-    clear(item)
+    clear(item, false)
     const seq = ++sequence
     set({ phase: 'cancelling' })
     try {
@@ -151,6 +169,7 @@ export function createAuth(options = {}) {
     } catch {
       if (seq === sequence) set({ phase: 'unconfirmed', user: null, status: 'unavailable' })
     }
+    if (seq === sequence) restoreFocus(item)
     return state
   }
   async function check(item) {
@@ -161,8 +180,9 @@ export function createAuth(options = {}) {
     try {
       const { res, data } = await request('complete', { attempt: item.id })
       if (current !== item) return
+      if (item.frame && Date.now() >= item.expires) return cancel('expired')
       if (res.status === 202 || (res.status === 404 && Date.now() - item.created < 4000)) {
-        if (item.popup.closed && Date.now() - item.created > 2000 && ++item.closed >= 3) return cancel()
+        if (item.popup?.closed && Date.now() - item.created > 2000 && ++item.closed >= 3) return cancel()
         return
       }
       clear(item)
@@ -213,6 +233,74 @@ export function createAuth(options = {}) {
     const redirect = () => {
       set({ phase: 'redirecting', reference: undefined })
       submit(action, fields, document)
+    }
+    if (opts.mode === 'embedded') {
+      const frame = document.createElement('iframe')
+      const zh = (opts.locale || document.documentElement.lang).startsWith('zh')
+      const trigger = document.activeElement
+      let dialog
+      try {
+        if (fields.method || !window.isSecureContext) throw Error('embedded_unavailable')
+        const id = window.crypto.randomUUID().replaceAll('-', '')
+        frame.className = 'seer-frame'
+        frame.title = zh ? '使用 SEER 登录' : 'Sign in with SEER'
+        frame.allow = 'publickey-credentials-get'
+        frame.width = '100%'
+        frame.height = '560'
+        if (opts.container) {
+          opts.container.append(frame)
+        } else {
+          dialog = document.createElement('dialog')
+          dialog.className = 'seer-dialog'
+          dialog.setAttribute('aria-label', frame.title)
+          const close = document.createElement('button')
+          close.type = 'button'
+          close.className = 'seer-dismiss'
+          close.textContent = zh ? '取消' : 'Cancel'
+          close.onclick = () => void cancel()
+          dialog.oncancel = (e) => {
+            e.preventDefault()
+            void cancel()
+          }
+          dialog.append(close, frame)
+          document.body.append(dialog)
+          dialog.showModal()
+        }
+        const created = Date.now()
+        const item = {
+          id,
+          frame,
+          dialog,
+          trigger,
+          created,
+          expires: created + timeout,
+          delay: 450,
+          busy: false,
+        }
+        item.onMessage = (event) => {
+          if (
+            event.origin === location.origin &&
+            event.source === frame.contentWindow &&
+            event.data?.type === 'seer:ready' &&
+            event.data.attempt === id
+          )
+            void check(item)
+        }
+        current = item
+        window.addEventListener('message', item.onMessage)
+        submit(action, { ...fields, mode: 'embedded', attempt: id }, frame.contentDocument)
+        item.deadline = setTimeout(() => {
+          if (current === item) void cancel('expired')
+        }, timeout)
+        item.timer = setTimeout(() => check(item), 1000)
+        set({ phase: 'waiting', reference: undefined })
+      } catch {
+        if (current) clear(current)
+        frame.remove()
+        dialog?.remove()
+        set({ phase: 'unavailable' })
+      }
+      return
     }
     if (opts.mode !== 'popup') return redirect()
     let popup
@@ -374,6 +462,7 @@ export function mountSignIn(host, opts = {}) {
     client,
     dispose() {
       stop()
+      if (opts.client && opts.mode === 'embedded' && client.getSnapshot().phase === 'waiting') void client.cancel()
       if (!opts.client) client.dispose()
       wrapper.remove()
     },
@@ -387,7 +476,7 @@ export function defineSignIn(tag = 'seer-sign-in') {
       connectedCallback() {
         if (!this.widget)
           this.widget = mountSignIn(this, {
-            mode: this.getAttribute('mode') === 'popup' ? 'popup' : 'redirect',
+            mode: ['popup','embedded'].includes(this.getAttribute('mode')) ? this.getAttribute('mode') : 'redirect',
             locale: this.lang || this.ownerDocument.documentElement.lang,
             returnTo: this.getAttribute('return-to') || undefined,
             basePath: this.getAttribute('base-path') || undefined,

@@ -2,16 +2,16 @@
 
 [English](README.md) · [FastAPI 示例](../examples/fastapi/) · [浏览器协议 v1](../contracts/host.md)
 
-**0.1.4 公开预览版** · Python 3.11+ · Apache-2.0
+**0.2.0 公开预览版** · Python 3.11+ · Apache-2.0
 
 FastAPI 或 Starlette 在站点后端完成 OIDC 登录。浏览器只向同源接口提交表单，通过不透明 Cookie 维持会话。客户端密钥、PKCE 校验串、令牌验证和授权决策均由服务端管理。
 
 ## 接入 FastAPI
 
-在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.1.4/)。
+在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.2.0/)。
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.1.4' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.2.0' uvicorn
 ```
 
 只使用 Starlette 可装基础包 `seer-authority`。在后端进程中配置下列变量。
@@ -22,6 +22,7 @@ python -m pip install 'seer-authority[fastapi]==0.1.4' uvicorn
 | `SEER_CLIENT_ID` | 机密 Web 客户端 ID |
 | `SEER_CLIENT_SECRET` | 通过服务端密钥管理器注入的客户端密钥 |
 | `SEER_APP_URL` | 站点完整源，例如 `https://app.example` |
+| `SEER_FRAME_ORIGIN` | 同页登录时填写身份中心提供的独立 HTTPS 来源，同时登记站点来源和回调地址。 |
 
 为上述站点登记精确回调地址 `https://app.example/auth/callback`。先挂载认证路由，再注册通配路由。把数据库文件放在已存在、仅服务账号可写的本地私有目录。
 

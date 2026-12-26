@@ -27,7 +27,9 @@ export type Snapshot = Readonly<
   ) & { phase: Phase; reference?: string }
 >
 export interface SignInOptions {
-  mode?: 'popup' | 'redirect'
+  mode?: 'popup' | 'redirect' | 'embedded'
+  /** Mount inline instead of using the in-page dialog. */
+  container?: HTMLElement
   returnTo?: string
   method?: 'github' | 'passkey'
   fallback?: boolean

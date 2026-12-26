@@ -9,6 +9,7 @@ import {
   invalid,
   json,
   problem,
+  readCookie,
   redirect,
   validateCallback,
 } from './lib/http.js'
@@ -68,10 +69,21 @@ export function createAuth(options = {}) {
     return site.issue(result.session, response, attempt)
   }
 
-  async function callback(ctx, url) {
+  async function callback(ctx, url, request) {
     const { browser, site } = ctx
     validateCallback(url, config)
-    const { checks, attempt } = await browser.claimCallback(url.searchParams.get('state'))
+    const returnedState = url.searchParams.get('state')
+    // A cross-site iframe navigation omits the host's Lax cookies. The marker
+    // only selects a static page. Claim nothing until the browser proves ownership.
+    if (
+      config.frameOrigin &&
+      /^frame\.[A-Za-z0-9_-]{43}$/.test(returnedState) &&
+      request.headers.get('sec-fetch-dest') === 'iframe' &&
+      request.headers.get('sec-fetch-site') === 'cross-site' &&
+      !readCookie(request, config.flowCookie)
+    )
+      return callbackPage({ embedded: true })
+    const { checks, attempt, embedded } = await browser.claimCallback(returnedState)
     let result
     try {
       result = await site.resolve(await oidc.redeem(url, checks))
@@ -84,7 +96,7 @@ export function createAuth(options = {}) {
       await site.release(result.session)
       throw error
     }
-    return attempt ? callbackPage(result, attempt) : finish(ctx, null)
+    return attempt ? callbackPage({ attempt, embedded }) : finish(ctx, null)
   }
 
   async function handle(request) {
@@ -116,10 +128,16 @@ export function createAuth(options = {}) {
         return json(session ? authenticated(session) : { status: 'anonymous' })
       }
       const ctx = context(request)
-      if (callbackRoute) return await callback(ctx, url)
+      if (callbackRoute) return await callback(ctx, url, request)
       const input = await form(request, route, appUrl)
       if (route === 'login') {
-        const { checks, url } = await oidc.begin(input.method)
+        if (input.embedded && !config.frameOrigin) throw invalid()
+        const { checks, url } = await oidc.begin(input.method, input.embedded)
+        if (input.embedded) {
+          const frame = new URL('/api/v1/frame', config.frameOrigin)
+          frame.search = url.search
+          return await ctx.site.start(input, checks, redirect(frame.href))
+        }
         return await ctx.site.start(input, checks, redirect(url.href))
       }
       if (route === 'complete') return await finish(ctx, input.attempt)

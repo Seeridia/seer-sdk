@@ -64,7 +64,11 @@ async def form(request: Request, app_url: str, action: str) -> dict[str, str]:
     if "attempt" in params and not _ATTEMPT.fullmatch(params["attempt"]):
         raise AuthError("invalid_request")
     if action == "login":
-        if params.keys() - {"attempt", "returnTo", "method"}:
+        if params.keys() - {"attempt", "returnTo", "method", "mode"}:
+            raise AuthError("invalid_request")
+        if "mode" in params and (
+            params["mode"] != "embedded" or "attempt" not in params or "method" in params
+        ):
             raise AuthError("invalid_request")
         if params.get("method") not in (None, "github", "passkey"):
             raise AuthError("invalid_request")
@@ -88,11 +92,22 @@ async def form(request: Request, app_url: str, action: str) -> dict[str, str]:
     return params
 
 
-def callback_page(result: Outcome, attempt: str | None = None) -> Response:
+def callback_page(result: Outcome, attempt: str | None = None, embedded: bool = False) -> Response:
     # Only static text, a validated reference, or a 32-hex channel ID can enter this page.
     nonce = secrets.token_urlsafe(24)
     script = 'history.replaceState(null, "", location.pathname);'
-    if attempt:
+    if embedded:
+        status = 200
+        text = "正在确认登录…"
+        if attempt:
+            script += (
+                'window.parent.postMessage({type:"seer:ready",attempt:"'
+                + attempt
+                + '"},location.origin)'
+            )
+        else:
+            script = "const callback = location.href;" + script + "location.replace(callback)"
+    elif attempt:
         status = 200
         text = "Return to the original window to finish signing in."
         script += (
@@ -106,18 +121,23 @@ def callback_page(result: Outcome, attempt: str | None = None) -> Response:
         error = AuthError(result.error or "verification_unavailable")
         status = error.status
         text = f"Sign-in failed (<code>{error.code}</code>). Return to the app and try again."
-    return private(
+    ancestors = "self" if embedded else "none"
+    lang = "zh-CN" if embedded else "en"
+    response = private(
         HTMLResponse(
-            '<!doctype html><html lang="en"><meta charset="utf-8">'
+            f'<!doctype html><html lang="{lang}"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>Sign in</title><script nonce="{nonce}">{script}</script>'
-            f"<main><p>{text}</p></main></html>",
+            f'<main><p role="status">{text}</p></main></html>',
             status_code=status,
             headers={
                 "Content-Security-Policy": (
                     f"default-src 'none'; script-src 'nonce-{nonce}'; "
-                    "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+                    f"base-uri 'none'; frame-ancestors '{ancestors}'; form-action 'none'"
                 )
             },
         )
     )
+    if embedded:
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return response

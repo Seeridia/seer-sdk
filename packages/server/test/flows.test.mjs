@@ -407,3 +407,100 @@ test('pending admission is released on a matching cancel only, and a failed pick
     )
   }
 })
+
+test('a cross-site iframe can return to the host without redeeming an unbound callback', async () => {
+  const { auth, login, send, calls } = setup({ frameOrigin: 'https://frame.example.org' })
+  const job = await login({ mode: 'embedded', attempt })
+  const frame = { 'sec-fetch-dest': 'iframe', 'sec-fetch-site': 'cross-site' }
+  const visit = (url, headers = frame, cookie = '') => auth.handle(request(url, undefined, cookie, headers))
+  const page = await visit(job.url)
+  assert.equal(page.status, 200)
+  assert.equal(page.headers.get('x-frame-options'), 'SAMEORIGIN')
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'self'/)
+  assert.equal(page.headers.get('cache-control'), 'private, no-store')
+  assert.equal(page.headers.getSetCookie().length, 0)
+  const html = await page.text()
+  assert.match(html, /location\.replace\(callback\)/)
+  for (const value of ['postMessage', attempt, job.params.get('state'), job.url.searchParams.get('code')])
+    assert.ok(!html.includes(value))
+
+  const wrongIssuer = new URL(job.url)
+  wrongIssuer.searchParams.set('iss', 'https://other.example.org')
+  assert.equal((await visit(wrongIssuer)).status, 400)
+  const other = await login({ attempt: 'a'.repeat(32) })
+  assert.equal((await visit(other.url)).status, 404)
+  assert.equal((await visit(job.url, frame, other.cookie)).status, 404)
+  for (const headers of [
+    { ...frame, 'sec-fetch-dest': 'document' },
+    { ...frame, 'sec-fetch-site': 'same-origin' },
+    {},
+  ])
+    assert.equal((await visit(job.url, headers)).status, 404)
+  assert.equal((await send('complete', { attempt }, job.cookie)).status, 202)
+  assert.equal((await send('cancel', { attempt }, job.cookie)).status, 204)
+  assert.equal((await job.callback()).status, 404)
+  assert.equal((await send('cancel', { attempt }, job.cookie)).status, 204)
+  const late = await send('complete', { attempt }, job.cookie)
+  assert.equal(late.status, 409)
+  assert.deepEqual(await late.json(), { error: 'cancelled' })
+  assert.equal((await send('complete', { attempt: 'b'.repeat(32) }, job.cookie)).status, 404)
+  assert.equal(calls.token, 0)
+})
+
+test('embedded cancellation discards a ready grant once and permits a fresh sign-in', async () => {
+  const { adapter, calls } = admission()
+  const { auth, login, send } = setup({ frameOrigin: 'https://frame.example.org', admission: adapter })
+  const first = await login({ mode: 'embedded', attempt })
+  assert.equal((await first.callback()).status, 200)
+  for (let i = 0; i < 2; i++) assert.equal((await send('cancel', { attempt }, first.cookie)).status, 204)
+  assert.deepEqual(
+    calls.map(([action]) => action),
+    ['exchange', 'release'],
+  )
+  const late = await send('complete', { attempt }, first.cookie)
+  assert.equal(late.status, 409)
+  assert.equal(cookies(late), '')
+  const next = 'a'.repeat(32)
+  const fresh = await login({ mode: 'embedded', attempt: next }, first.cookie)
+  // Browsers replace the previous login cookie on the second /login response.
+  const cookie = cookies(fresh.response)
+  assert.equal((await auth.handle(request(fresh.url, undefined, cookie))).status, 200)
+  assert.equal((await send('complete', { attempt: next }, cookie)).status, 200)
+})
+
+test('embedded mode binds the registered frame to a single attempt and never sends an identity to the parent', async () => {
+  const frameOrigin = 'https://embed.example.com'
+  const { login, send } = setup({ frameOrigin })
+  const first = await login({ mode: 'embedded', attempt })
+  assert.equal(first.response.headers.get('location').split('?')[0], frameOrigin + '/api/v1/frame')
+  assert.equal(first.params.get('code_challenge_method'), 'S256')
+  const page = await first.callback()
+  assert.equal(page.headers.get('x-frame-options'), 'SAMEORIGIN')
+  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'self'/)
+  const html = await page.text()
+  assert.ok(
+    html.includes('parent.postMessage({type:"seer:ready",attempt:"' + attempt + '"},location.origin)'),
+  )
+  assert.ok(!html.includes(subject) && !html.includes(first.params.get('state')))
+  assert.equal((await send('complete', { attempt }, first.cookie)).status, 200)
+  assert.equal((await send('complete', { attempt }, first.cookie)).status, 404)
+  const second = await login({ mode: 'embedded', attempt })
+  assert.equal((await send('cancel', { attempt }, second.cookie)).status, 204)
+  assert.equal((await second.callback()).status, 404)
+  for (const bad of [
+    { mode: 'embedded' },
+    { mode: 'embedded', attempt, method: 'github' },
+    { mode: 'embedded', attempt, frameOrigin },
+  ])
+    assert.equal((await send('login', bad)).status, 400)
+  assert.equal((await setup().send('login', { mode: 'embedded', attempt })).status, 400)
+  for (const value of [
+    'https://embed.example.com/foo',
+    'http://embed.example.com',
+    'https://u@embed.example.com',
+    'https://*.example.com',
+    'https://site.test:8443',
+    'https://issuer.test:8443',
+  ])
+    assert.throws(() => setup({ frameOrigin: value }), /SEER_FRAME_ORIGIN/)
+})

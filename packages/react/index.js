@@ -46,6 +46,7 @@ export function useSession() {
 }
 export function SignInButton({
   mode = 'redirect',
+  container,
   method,
   returnTo,
   fallback,
@@ -59,11 +60,14 @@ export function SignInButton({
   const waiting = state.phase === 'waiting'
   const zh = locale?.toLowerCase().startsWith('zh')
   const busy = ['checking', 'cancelling', 'redirecting', 'signing-out'].includes(state.phase)
+  useEffect(() => () => {
+    if (mode === 'embedded' && auth.getSnapshot().phase === 'waiting') void auth.cancel()
+  }, [auth,mode])
   const submit = (e) => {
     e.preventDefault()
     if (waiting) return void auth.cancel()
     if (state.phase === 'unconfirmed') return void auth.getSession()
-    auth.signIn({ mode: state.phase === 'blocked' ? 'redirect' : mode, returnTo, method, fallback })
+    auth.signIn({ mode: state.phase === 'blocked' ? 'redirect' : mode, returnTo, method, fallback, locale, container })
   }
   return h(
     'form',

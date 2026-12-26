@@ -41,34 +41,51 @@ export const failure = (error) => json({ error: error.code }, error.status)
 export const empty = () => new Response(null, { status: 204, headers })
 export const redirect = (location) => new Response(null, { status: 303, headers: { ...headers, location } })
 
-export function callbackPage(result, attempt) {
+export function callbackPage(result) {
+  const { attempt, embedded } = result
   const nonce = randomBytes(24).toString('base64url')
   // Only the validated lower-hex attempt is interpolated. The channel is a wake-up signal.
-  const script = attempt
-    ? `
+  let script = 'history.replaceState(null, "", location.pathname);'
+  if (embedded && !attempt) {
+    // Navigate from the host's own document, keeping the query out of the HTML and messages.
+    script = 'const callback = location.href;' + script + 'location.replace(callback)'
+  } else if (embedded) {
+    script += `window.parent.postMessage({type:"seer:ready",attempt:"${attempt}"},location.origin)`
+  } else if (attempt) {
+    script += `
     try {
       const channel = new BroadcastChannel("seer.auth.${attempt}")
       channel.postMessage({type:"ready"})
       channel.close()
     } catch {}
     window.close()`
-    : ''
-  const message = attempt
-    ? 'Return to the original window to continue.'
-    : result.status === 'review'
-      ? 'Registration pending review. Reference: ' + result.reference
-      : 'Sign-in failed. Please try again. (' + result.error + ')'
+  }
+  const message = embedded
+    ? '正在确认登录…'
+    : attempt
+      ? 'Return to the original window to continue.'
+      : result.status === 'review'
+        ? 'Registration pending review. Reference: ' + result.reference
+        : 'Sign-in failed. Please try again. (' + result.error + ')'
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8">
-    <title>Sign-in</title><p>${message}</p>
-    <script nonce="${nonce}">history.replaceState(null, "", location.pathname);${script}</script></html>`,
+    `<!doctype html><html lang="${embedded ? 'zh-CN' : 'en'}"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Sign-in</title><p role="status">${message}</p>
+    <script nonce="${nonce}">${script}</script></html>`,
     {
-      status: attempt ? 200 : result.status === 'review' ? 403 : result.httpStatus,
+      status: embedded || attempt ? 200 : result.status === 'review' ? 403 : result.httpStatus,
       headers: {
         ...headers,
         'content-type': 'text/html; charset=utf-8',
+        'x-frame-options': embedded ? 'SAMEORIGIN' : 'DENY',
         'content-security-policy':
-          headers['content-security-policy'] + "; script-src 'nonce-" + nonce + "'",
+          headers['content-security-policy'].replace(
+            "frame-ancestors 'none'",
+            embedded ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
+          ) +
+          "; script-src 'nonce-" +
+          nonce +
+          "'",
       },
     },
   )
@@ -130,14 +147,21 @@ export async function form(request, route, origin) {
     throw new Failure('invalid_content_type', 415)
   const params = new URLSearchParams(await readBody(request))
   const fields =
-    route === 'login' ? ['attempt', 'method', 'returnTo'] : route === 'logout' ? [] : ['attempt']
+    route === 'login' ? ['attempt', 'method', 'returnTo', 'mode'] : route === 'logout' ? [] : ['attempt']
   if (!unique(params, fields)) throw invalid()
   const attempt = params.get('attempt')
   const method = params.get('method')
   if ((attempt !== null || route === 'cancel' || route === 'complete') && !/^[a-f0-9]{32}$/.test(attempt))
     throw invalid()
   if (method !== null && !['github', 'passkey'].includes(method)) throw invalid()
-  return { attempt, method, returnTo: safePath(params.get('returnTo') ?? '/', origin) }
+  const mode = params.get('mode')
+  if (mode !== null && (mode !== 'embedded' || !attempt || method !== null)) throw invalid()
+  return {
+    embedded: mode === 'embedded',
+    attempt,
+    method,
+    returnTo: safePath(params.get('returnTo') ?? '/', origin),
+  }
 }
 
 export function readCookie(request, name) {

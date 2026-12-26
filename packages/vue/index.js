@@ -27,6 +27,7 @@ export function useSession() {
 }
 const props = {
   mode: { type: String, default: 'redirect' },
+  container: Object,
   locale: String,
   method: String,
   returnTo: String,
@@ -38,6 +39,9 @@ export const SignInButton = {
   setup(p, { slots }) {
     const auth = useAuth(),
       s = useSession()
+    onUnmounted(() => {
+      if (p.mode === 'embedded' && auth.getSnapshot().phase === 'waiting') void auth.cancel()
+    })
     const submit = (e) => {
       e.preventDefault()
       if (s.value.phase === 'waiting') return void auth.cancel()

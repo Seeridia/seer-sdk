@@ -4,12 +4,16 @@ import { parseArgs } from 'node:util'
 import { resolve, dirname } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { signInExample } from './frontend.js'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     write: { type: 'boolean' },
     framework: { type: 'string' },
+    frontend: { type: 'string' },
+    mode: { type: 'string' },
+    embedded: { type: 'boolean' },
     offline: { type: 'boolean' },
     dir: { type: 'string' },
     help: { type: 'boolean' },
@@ -17,10 +21,42 @@ const { values, positionals } = parseArgs({
 })
 const root = resolve(values.dir ?? '.')
 const file = (suffix) => resolve(root, suffix)
-const usage =
-  'create-authority init [--framework node|express|next|nuxt|fastapi] [--write] | doctor [--offline] | demo [--dir path-to-authority]'
+const usage = `create-authority init [--framework node|express|next|nuxt|fastapi] [--frontend html|react|vue|svelte] [--mode redirect|popup|embedded] [--write]
+create-authority doctor [--offline] [--embedded]
+create-authority demo [--dir path-to-authority]
+init previews backend files by default. --embedded selects --mode embedded.
+Embedded sign-in requires a dedicated HTTPS origin and an approved parent origin.`
+const mode = values.mode ?? (values.embedded ? 'embedded' : 'redirect')
+const preview = '0.2.0'
 function project() {
   return existsSync(file('package.json')) ? JSON.parse(readFileSync(file('package.json'), 'utf8')) : {}
+}
+function instructions(framework, frontend, pm) {
+  console.log(
+    `Detected ${framework}. Register <SEER_APP_URL>/auth/callback. Configure persistent storage for production.`,
+  )
+  const fullStack = framework === 'next' || framework === 'nuxt'
+  const packages = []
+  if (frontend) {
+    packages.push('@seeridia/authority')
+    if (frontend !== 'html') packages.push('@seeridia/authority-' + frontend)
+    console.log('Bundle the sign-in example with CSS support. Serve it and /auth on the same origin.')
+  }
+  if (framework !== 'fastapi' && (!fullStack || frontend)) packages.push('@seeridia/authority-server')
+  if (fullStack) packages.push('@seeridia/authority-' + framework)
+  if (packages.length)
+    console.log(
+      [pm, pm === 'npm' ? 'install' : 'add', ...packages.map((name) => name + '@' + preview)].join(' '),
+    )
+  if (frontend && framework === 'fastapi')
+    console.log(`python -m pip install 'seer-authority[fastapi]==${preview}' uvicorn`)
+  if (mode === 'embedded') {
+    console.log('Register the exact SEER_APP_URL as the parent origin. Run doctor --offline --embedded.')
+  }
+  if (frontend) {
+    const guide = mode === 'embedded' ? 'identity/#availability' : 'quickstarts/?version=' + preview
+    console.log('Verify /auth/session after login. See https://authority-docs.seeridia.top/en/' + guide)
+  }
 }
 function init() {
   const pkg = project()
@@ -58,8 +94,13 @@ function init() {
   }
   if (!Object.hasOwn(setup, framework)) throw Error()
   const [path, content] = setup[framework]
+  const defaultFrontend = framework === 'next' ? 'react' : framework === 'nuxt' ? 'vue' : 'html'
+  const frontend = values.frontend ?? (values.mode || values.embedded ? defaultFrontend : undefined)
   const env =
-    'SEER_ISSUER=https://id.example.com/api/auth\nSEER_APP_URL=https://blog.example.com\nSEER_CLIENT_ID=\nSEER_CLIENT_SECRET=\n'
+    'SEER_ISSUER=https://id.example.com/api/auth\nSEER_APP_URL=https://blog.example.com\nSEER_CLIENT_ID=\nSEER_CLIENT_SECRET=\n' +
+    (mode === 'embedded'
+      ? '# Dedicated HTTPS origin from the identity provider, without a path\nSEER_FRAME_ORIGIN=\n'
+      : '')
   const files =
     framework === 'fastapi'
       ? [[path, content + env]]
@@ -67,20 +108,8 @@ function init() {
           [path, content],
           ['.env.seer.example', env],
         ]
-  console.log(
-    'Detected ' +
-      framework +
-      '. Register <SEER_APP_URL>/auth/callback. Configure persistent storage for production.',
-  )
-  if (framework !== 'fastapi')
-    console.log(
-      pm +
-        ' ' +
-        (pm === 'npm' ? 'install' : 'add') +
-        ' @seeridia/authority-' +
-        (['next', 'nuxt'].includes(framework) ? framework : 'server') +
-        '@0.1.4',
-    )
+  if (frontend !== undefined) files.push(signInExample(frontend, framework, mode))
+  instructions(framework, frontend, pm)
   for (const [name, body] of files) {
     for (let dir = dirname(file(name)); dir !== root; dir = dirname(dir)) {
       const stat = lstatSync(dir, { throwIfNoEntry: false })
@@ -136,7 +165,24 @@ async function doctor() {
   const validIssuer = safe(issuer) || safe(issuer, true)
   verify(Number(process.versions.node.split('.')[0]) >= 24, 'Node >=24')
   verify(validIssuer, 'SEER_ISSUER exact provider URL')
-  verify(safe(app, true), 'SEER_APP_URL canonical site origin')
+  const frame = env.SEER_FRAME_ORIGIN
+  const embedded = mode === 'embedded' || frame !== undefined
+  const validApp = safe(app, true) && (!embedded || !app.includes('*'))
+  verify(validApp, 'SEER_APP_URL canonical site origin')
+  if (embedded) {
+    const url = URL.parse(frame)
+    verify(
+      url?.protocol === 'https:' &&
+        url.origin === frame &&
+        !url.hostname.includes('*') &&
+        url.hostname !== URL.parse(app)?.hostname &&
+        url.hostname !== URL.parse(issuer)?.hostname,
+      'SEER_FRAME_ORIGIN exact HTTPS origin on a separate host from app and issuer',
+    )
+    console.log(
+      'MANUAL Verify the registered parent origin and issuer binding. Test cancellation and session pickup in the browser.',
+    )
+  }
   for (const k of ['SEER_CLIENT_ID', 'SEER_CLIENT_SECRET']) verify(!!env[k]?.trim(), k + ' present')
   if (env.SEER_CALLBACK_URL)
     verify(
@@ -166,7 +212,7 @@ async function doctor() {
       verify(false, 'Discovery unreachable or invalid. Verify network, TLS and issuer path.')
     }
   }
-  if (!values.offline && safe(app, true)) {
+  if (!values.offline && validApp) {
     try {
       const res = await fetch(app + '/auth/session', { redirect: 'error', signal: AbortSignal.timeout(5000) })
       verify(
@@ -203,7 +249,15 @@ function demo() {
 try {
   const command = positionals[0]
   if (values.help || !command) console.log(usage)
-  else if (command === 'init') init()
+  else if (
+    !['redirect', 'popup', 'embedded'].includes(mode) ||
+    (values.embedded && mode !== 'embedded') ||
+    (command !== 'init' && values.frontend !== undefined) ||
+    (command === 'demo' && (values.mode || values.embedded))
+  ) {
+    console.error(usage)
+    process.exitCode = 1
+  } else if (command === 'init') init()
   else if (command === 'doctor') await doctor()
   else if (command === 'demo') demo()
   else {
@@ -212,7 +266,7 @@ try {
   }
 } catch {
   console.error(
-    'Cannot proceed. Check framework, project, existing files and permissions. Existing files are never overwritten.',
+    'Cannot proceed. Check framework, frontend, project, existing files and permissions. Existing files are never overwritten.',
   )
   process.exitCode = 1
 }

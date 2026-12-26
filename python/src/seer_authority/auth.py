@@ -8,8 +8,9 @@ import re
 import secrets
 from collections.abc import Awaitable, Callable, Sequence
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import ParamSpec, TypeVar
+from urllib.parse import urlsplit
 
 import httpx
 from starlette.applications import Starlette
@@ -27,6 +28,7 @@ _R = TypeVar("_R")
 _POST = ("login", "cancel", "complete", "logout")
 _GET = ("callback", "session")
 _OPAQUE = re.compile(r"[A-Za-z0-9_-]{43}")
+_STATE = re.compile(r"(?:frame\.)?[A-Za-z0-9_-]{43}")
 
 
 def _cookie(request: Request, name: str) -> str:
@@ -84,6 +86,7 @@ class Auth:
     session_ttl_ms: int
     transaction_ttl_ms: int
     _namespace: str
+    frame_origin: str | None = None
 
     def install(self, app: Starlette) -> None:
         """Register the six protocol routes and JSON guard errors in FastAPI or Starlette."""
@@ -191,11 +194,17 @@ class Auth:
 
     async def _login(self, request: Request, params: dict[str, str]) -> Response:
         binding = secrets.token_urlsafe(32)
-        state = secrets.token_urlsafe(32)
         attempt = params.get("attempt")
+        embedded = params.get("mode") == "embedded"
+        if embedded and self.frame_origin is None:
+            raise AuthError("invalid_request")
+        state = ("frame." if embedded else "") + secrets.token_urlsafe(32)
         url, flow = await self.provider.begin(
             state, params.get("returnTo", "/"), attempt, params.get("method")
         )
+        if embedded:
+            url = f"{self.frame_origin}/api/v1/frame?{urlsplit(url).query}"
+            flow = replace(flow, embedded=True)
         await _db(
             self.store.start,
             self._key("browser", binding),
@@ -241,20 +250,30 @@ class Auth:
             str(request.url).partition("?")[0] != self.provider.redirect_uri
             or params.keys() - accepted
             or params.get("iss") != self.provider.issuer
-            or not _OPAQUE.fullmatch(params.get("state", ""))
+            or not _STATE.fullmatch(params.get("state", ""))
             or not 1 <= len(params.get("error", params.get("code", ""))) <= 1024
         ):
             raise AuthError("callback_mismatch")
+        browser = self._read(request, "browser")
+        # Cross-site iframe navigation omits Lax cookies. The marker selects a static
+        # page only. The same-origin request must still prove ownership and state.
+        if (
+            self.frame_origin
+            and params["state"].startswith("frame.")
+            and request.headers.get("sec-fetch-dest") == "iframe"
+            and request.headers.get("sec-fetch-site") == "cross-site"
+            and not browser
+        ):
+            return callback_page(Outcome(), embedded=True)
         if self._read(request, "session"):
             raise AuthError("attempt_expired")
         state = self._key("state", params["state"])
-        browser = self._read(request, "browser")
         flow = await _db(self.store.claim, browser, state)
         result = await self._verify(request, flow, params)
         sid = secrets.token_urlsafe(32)
         await _db(self.store.finish, browser, state, result, self._key("session", sid))
         if flow.attempt or result.session is None:
-            return callback_page(result, flow.attempt)
+            return callback_page(result, flow.attempt, flow.embedded)
         response = private(RedirectResponse(flow.return_to, status_code=303))
         self._set(response, "session", sid, self.session_ttl_ms)
         return response
@@ -295,6 +314,7 @@ def create_auth(
     *,
     store: SQLiteStore,
     issuer: str | None = None,
+    frame_origin: str | None = None,
     client_id: str | None = None,
     client_secret: str | None = None,
     app_url: str | None = None,
@@ -314,7 +334,15 @@ def create_auth(
     client_id = _setting("SEER_CLIENT_ID", client_id)
     secret = _setting("SEER_CLIENT_SECRET", client_secret)
     site = _setting("SEER_APP_URL", app_url).removesuffix("/")
+    if frame_origin is None:
+        frame_origin = os.getenv("SEER_FRAME_ORIGIN")
     origin(issuer, demo=demo)
+    if frame_origin is not None and (
+        origin(frame_origin, demo=demo) != frame_origin
+        or "*" in frame_origin
+        or urlsplit(frame_origin).hostname in (urlsplit(site).hostname, urlsplit(issuer).hostname)
+    ):
+        raise ValueError("SEER_FRAME_ORIGIN must be an exact origin on a separate host")
     if "/.well-known/" in issuer:
         raise ValueError("Use the issuer URL, not its discovery document")
     if authorize is not None and not callable(authorize):
@@ -340,5 +368,13 @@ def create_auth(
         json.dumps([issuer, client_id, site, base_path]).encode()
     ).hexdigest()
     return Auth(
-        provider, site, base_path, store, authorize, session_ttl_ms, transaction_ttl_ms, namespace
+        provider,
+        site,
+        base_path,
+        store,
+        authorize,
+        session_ttl_ms,
+        transaction_ttl_ms,
+        namespace,
+        frame_origin,
     )

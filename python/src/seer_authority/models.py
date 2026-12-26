@@ -68,6 +68,7 @@ class Flow:
     token_endpoint: str
     jwks_uri: str
     userinfo_endpoint: str
+    embedded: bool = False
 
 
 @dataclass(frozen=True)

@@ -3,8 +3,12 @@ import { compile } from 'svelte/compiler'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 
-export async function bundle(name) {
+export async function bundle(name, embedded=false) {
   if (!['html', 'react', 'vue', 'svelte'].includes(name)) throw Error('Unknown UI')
+  const source = async (path) => {
+    const content = await readFile(path,'utf8')
+    return embedded ? content.replaceAll("'popup'","'embedded'").replaceAll('mode="popup"','mode="embedded"') : content
+  }
   const result = await build({
     entryPoints: ['examples/' + name + '/index.' + (name === 'react' ? 'jsx' : 'js')],
     bundle: true,
@@ -24,8 +28,9 @@ export async function bundle(name) {
       {
         name: 'svelte',
         setup(build) {
+          build.onLoad({filter:/examples[/\\].*\.jsx?$/},async({path})=>({contents:await source(path),loader:path.endsWith('.jsx')?'jsx':'js'}))
           build.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({
-            contents: compile(await readFile(path, 'utf8'), { filename: path, generate: 'client' }).js.code,
+            contents: compile(await source(path), { filename: path, generate: 'client' }).js.code,
             loader: 'js',
           }))
         },

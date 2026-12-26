@@ -91,9 +91,11 @@ jobs:
           cd "$RUNNER_TEMP"
           mkdir consumer && cd consumer
           npm init -y >/dev/null
-          for attempt in {1..6}; do
-            if npm install --ignore-scripts --no-audit --no-fund "${names[@]}"; then break; fi
-            sleep 10
+          # Metadata and tarballs can reach npm mirrors several minutes apart.
+          for attempt in {1..24}; do
+            if npm install --prefer-online --ignore-scripts --no-audit --no-fund "${names[@]}"; then break; fi
+            if [[ "$attempt" == 24 ]]; then exit 1; fi
+            sleep 15
           done
           npm ls --depth=0 "${names[@]}"
           node --input-type=module -e "import {createAuth} from '@seeridia/authority'; import {createPostgresStore} from '@seeridia/authority-server'; console.log(createAuth().basePath)"

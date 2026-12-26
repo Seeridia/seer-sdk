@@ -8,14 +8,13 @@ FastAPI 或 Starlette 在站点后端完成 OIDC 登录。浏览器只向同源�
 
 ## 接入 FastAPI
 
-在 SDK 仓库根目录安装本地项目。Python 包独立构建，无需安装 JavaScript 依赖。
+在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.1.0/)。
 
 ```sh
-uv venv --python 3.12
-uv pip install './python[fastapi]' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.1.0' uvicorn
 ```
 
-使用已有对应发行包的索引或 wheel 目录时，依赖名为 `seer-authority[fastapi]==0.1.0`。只使用 Starlette 可装基础包 `seer-authority`。在后端进程中配置下列变量。
+只使用 Starlette 可装基础包 `seer-authority`。在后端进程中配置下列变量。
 
 | 变量 | 说明 |
 | --- | --- |

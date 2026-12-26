@@ -1,6 +1,8 @@
 # Install and release · 0.1 preview
 
-For registry installs use the exact versions in package READMEs. In a new directory, this example installs the matching React, browser and server archives even when initial registry approval is pending. The archive names match the GitHub release.
+All nine npm packages are published at `0.1.0` with the `next` tag. Use exact versions for reproducible installs. Python users can install `seer-authority[fastapi]==0.1.0` from PyPI. Both registries match the verified GitHub release archives.
+
+To use the archives directly, run this example in an empty directory. It installs the matching React, browser and server packages.
 
 ```sh
 gh release download v0.1.0 --repo Seeridia/seer-sdk --pattern '*.tgz' --pattern SHA256SUMS

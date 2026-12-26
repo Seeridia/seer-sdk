@@ -8,14 +8,13 @@ This package runs the OIDC authorization-code flow in your Starlette or FastAPI 
 
 ## FastAPI quick start
 
-From the SDK checkout, install the local package. The Python project builds independently of the JavaScript workspaces.
+Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.1.0/) in a Python 3.11+ virtual environment.
 
 ```sh
-uv venv --python 3.12
-uv pip install './python[fastapi]' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.1.0' uvicorn
 ```
 
-For an index or wheel directory containing the release, the requirement is `seer-authority[fastapi]==0.1.0`. Plain `seer-authority` includes Starlette. Configure these settings in the server process.
+Plain `seer-authority` includes Starlette. Configure these settings in the server process.
 
 | Variable | Value |
 | --- | --- |

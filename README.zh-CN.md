@@ -1,6 +1,6 @@
 # SEER SDK
 
-[共用文档站](https://seeridia.github.io/seer-authority-oss/) · [中心源码](https://github.com/Seeridia/seer-authority-oss) · [安装包](https://github.com/Seeridia/seer-sdk/releases) · [English](README.md)
+[共用文档站](https://authority-docs.seeridia.top/) · [中心源码](https://github.com/Seeridia/seer-authority-oss) · [安装包](https://github.com/Seeridia/seer-sdk/releases) · [English](README.md)
 
 当前为 0.1 公开预览。要先试用，在中心仓库运行 `npm ci --ignore-scripts`、`npx --no-install playwright install chromium` 和 `npm run demo:sso`，体验 Blog 与 Notes 的单点登录。
 
@@ -12,4 +12,4 @@
 - 有额外准入要求时，请使用[服务端 mTLS 适配器](packages/admission)，核验失败拒绝访问。身份登记和管理会话分开处理。
 - [CLI](packages/cli) 默认预览文件变更，`doctor` 只做只读检查。生产使用 HTTPS 与持久化存储，代理保留 Origin，不记录登录查询参数。
 
-版本、安装命令与无注册表安装方式见[发行说明](docs/release.md)。验证命令见[英文首页](README.md#verify-from-source)。测试使用合成用户和一次性数据库。发现安全问题请走[私密报告](SECURITY.md)。
+9 个 npm 包均已发布。请指定版本 `0.1.0` 或预览标签 `next`。安装命令与离线安装方式见[发行说明](docs/release.md)。验证命令见[英文首页](README.md#verify-from-source)。测试使用合成用户和一次性数据库。发现安全问题请走[私密报告](SECURITY.md)。

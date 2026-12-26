@@ -1,6 +1,6 @@
 # SEER SDKs
 
-[中文](README.zh-CN.md) · [Documentation](https://seeridia.github.io/seer-authority-oss/en/) · [Identity provider](https://github.com/Seeridia/seer-authority-oss) · [Releases](https://github.com/Seeridia/seer-sdk/releases)
+[中文](README.zh-CN.md) · [Documentation](https://authority-docs.seeridia.top/en/) · [Identity provider](https://github.com/Seeridia/seer-authority-oss) · [Releases](https://github.com/Seeridia/seer-sdk/releases)
 
 **0.1 public preview.** Sign in through a central OpenID Connect provider. Keep your session, roles and resource authorization in your own application. Browser components talk only to your own backend. A popup or full-page redirect opens the identity provider. No client secret, provider token or password passes through a widget.
 
@@ -48,7 +48,7 @@ Keep application checks on every protected resource. Identify accounts by issuer
 | Python 3.11+, Starlette and FastAPI | [seer-authority](python) | [FastAPI](examples/fastapi) |
 | Setup and diagnostics | [@seeridia/create-authority](packages/cli) | [Installation](docs/release.md) |
 
-Registry publishing is separate from GitHub archives. [Install verified tarballs](docs/release.md) if a registry package is pending. For Python use `pip install 'seer-authority[fastapi]==0.1.0'` or the release wheel. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
+All nine packages are on npm. Pin `0.1.0` or use the preview tag `next`. You can also [install verified tarballs](docs/release.md). For Python use `pip install 'seer-authority[fastapi]==0.1.0'` or the release wheel. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
 
 ## Verify from source
 

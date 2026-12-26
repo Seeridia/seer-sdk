@@ -13,7 +13,7 @@ const run = (cmd, args) =>
     env: { ...process.env, npm_config_audit: 'false', npm_config_fund: 'false' },
   })
 try {
-  const deps = JSON.parse(await readFile('package.json')).devDependencies
+  const { devDependencies: deps, version, overrides } = JSON.parse(await readFile('package.json'))
   const packages = {}
   for (const row of (await readFile('dist/SHA256SUMS', 'utf8')).trim().split('\n')) {
     const [hash, name] = row.split('  ')
@@ -26,7 +26,7 @@ try {
     )
     const meta = JSON.parse(execFileSync('tar', ['-xOf', path, 'package/package.json'], { encoding: 'utf8' }))
     if (meta.private) continue
-    assert.equal(meta.version, '0.1.0')
+    assert.equal(meta.version, version)
     assert.equal(meta.publishConfig.access, 'public')
     packages[meta.name] = 'file:' + path
   }
@@ -34,7 +34,7 @@ try {
   for (const k of ['embedded-postgres', 'prettier', '@playwright/test', 'esbuild']) delete deps[k]
   await writeFile(
     join(cwd, 'package.json'),
-    JSON.stringify({ type: 'module', private: true, dependencies: { ...deps, ...packages } }),
+    JSON.stringify({ type: 'module', private: true, overrides, dependencies: { ...deps, ...packages } }),
   )
   run('npm', [
     'install',

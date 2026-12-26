@@ -52,3 +52,22 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
         with:
           attestations: true
+  install:
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions: {}
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install the preview from public PyPI
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          for attempt in {1..8}; do
+            if python -m pip install --no-cache-dir --only-binary=:all: "seer-authority[fastapi]==$version"; then break; fi
+            sleep 10
+          done
+          python -c "from seer_authority import create_auth, SQLiteStore; import fastapi, starlette"
+          python -m pip check

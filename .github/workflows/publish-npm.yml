@@ -69,3 +69,32 @@ jobs:
           name: node-packages
           path: dist
       - run: node scripts/publish.mjs
+  install:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install all nine packages from the public registry
+        run: |
+          set -euo pipefail
+          mapfile -t names < <(node -e "for (const name of require('node:fs').readdirSync('packages')) { const pkg = require('./packages/' + name + '/package.json'); console.log(pkg.name + '@' + pkg.version) }")
+          test "${#names[@]}" = 9
+          cd "$RUNNER_TEMP"
+          mkdir consumer && cd consumer
+          npm init -y >/dev/null
+          for attempt in {1..6}; do
+            if npm install --ignore-scripts --no-audit --no-fund "${names[@]}"; then break; fi
+            sleep 10
+          done
+          npm ls --depth=0 "${names[@]}"
+          node --input-type=module -e "import {createAuth} from '@seeridia/authority'; import {createPostgresStore} from '@seeridia/authority-server'; console.log(createAuth().basePath)"
+          node_modules/.bin/create-authority --help

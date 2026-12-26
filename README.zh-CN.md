@@ -1,6 +1,6 @@
 # SEER SDK
 
-[共用文档站](https://seeridia.github.io/seer-authority-oss/zh/) · [中心源码](https://github.com/Seeridia/seer-authority-oss) · [安装包](https://github.com/Seeridia/seer-sdk/releases) · [English](README.md)
+[共用文档站](https://seeridia.github.io/seer-authority-oss/) · [中心源码](https://github.com/Seeridia/seer-authority-oss) · [安装包](https://github.com/Seeridia/seer-sdk/releases) · [English](README.md)
 
 当前为 0.1 公开预览。要先试用，在中心仓库运行 `npm ci --ignore-scripts`、`npx --no-install playwright install chromium` 和 `npm run demo:sso`，体验 Blog 与 Notes 的单点登录。
 

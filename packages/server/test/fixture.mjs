@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto'
 import { createAuth, createMemoryStore } from '@seeridia/authority-server'
 
-const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+const { publicKey, privateKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+})
 const otherKey = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey
 const encode = (data) => Buffer.from(JSON.stringify(data)).toString('base64url')
-export const issuer = 'https://issuer.test/path/oidc'
+const defaultIssuer = 'https://issuer.test/path/oidc'
+export { defaultIssuer as issuer }
 export const appUrl = 'https://site.test'
 export const attempt = '0123456789abcdef0123456789abcdef'
 export const clientId = 'reader'
@@ -21,7 +24,8 @@ export const profile = {
   groups: ['staff'],
 }
 
-export function provider() {
+export function provider({ issuer: base } = {}) {
+  const issuer = base ?? defaultIssuer
   const metadata = {
     issuer,
     authorization_endpoint: issuer + '/authorize',
@@ -36,7 +40,13 @@ export function provider() {
   }
   const requests = new Map()
   const calls = { discovery: 0, token: 0, jwks: 0, userinfo: 0 }
-  const settings = { metadata, claims: {}, user: { ...profile }, badSignature: false, offline: false }
+  const settings = {
+    metadata,
+    claims: {},
+    user: { ...profile },
+    badSignature: false,
+    offline: false,
+  }
   const failures = []
   async function fetch(input, init) {
     const req = new Request(input, init)
@@ -94,7 +104,14 @@ export function provider() {
         calls.jwks++
         assert.equal(req.method, 'GET')
         return Response.json({
-          keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'fixture', alg: 'RS256', use: 'sig' }],
+          keys: [
+            {
+              ...publicKey.export({ format: 'jwk' }),
+              kid: 'fixture',
+              alg: 'RS256',
+              use: 'sig',
+            },
+          ],
         })
       }
       if (req.url === issuer + '/userinfo') {
@@ -114,16 +131,31 @@ export function provider() {
     const code = randomUUID()
     requests.set(code, params)
     const url = new URL(params.get('redirect_uri'))
-    url.search = new URLSearchParams({ state: params.get('state'), iss: issuer, code })
+    url.search = new URLSearchParams({
+      state: params.get('state'),
+      iss: issuer,
+      code,
+    })
     return url
   }
-  const options = { issuer, appUrl, clientId, clientSecret, fetch, store: createMemoryStore() }
+  const options = {
+    issuer,
+    appUrl,
+    clientId,
+    clientSecret,
+    fetch,
+    store: createMemoryStore(),
+  }
   return { options, settings, calls, callback, failures }
 }
 
 export function request(path, body, cookie = '', headers = {}) {
   return new Request(new URL(path, appUrl), {
-    headers: { cookie, ...(body !== undefined ? { origin: appUrl } : {}), ...headers },
+    headers: {
+      cookie,
+      ...(body !== undefined ? { origin: appUrl } : {}),
+      ...headers,
+    },
     ...(body !== undefined ? { method: 'POST', body: new URLSearchParams(body) } : {}),
   })
 }
@@ -139,8 +171,7 @@ export function cookies(response) {
 export function setup(overrides = {}) {
   const server = provider()
   const auth = createAuth({ ...server.options, ...overrides })
-  const send = (route, body, cookie, headers) =>
-    auth.handle(request('/auth/' + route, body, cookie, headers))
+  const send = (route, body, cookie, headers) => auth.handle(request('/auth/' + route, body, cookie, headers))
   async function login(body = {}, prior = '') {
     const response = await send('login', body, prior)
     assert.equal(response.status, 303)

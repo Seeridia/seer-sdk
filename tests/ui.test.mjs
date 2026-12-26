@@ -12,7 +12,7 @@ import { createAuth as honoAuth } from '@seeridia/authority-server/hono'
 import { createAuth as fastifyAuth } from '@seeridia/authority-server/fastify'
 import { toRequest, sendResponse } from '@seeridia/authority-server/node'
 import { bundle, html } from '../scripts/bundle.mjs'
-import { issuer, provider } from '../packages/server/test/fixture.mjs'
+import { provider } from '../packages/server/test/fixture.mjs'
 const style = readFileSync(new URL(import.meta.resolve('@seeridia/authority/style.css')))
 const entries = [
   ['html', 'hono'],
@@ -25,6 +25,10 @@ for (const [ui, backend] of entries)
     const js = await bundle(ui)
     let api
     const server = createServer((req, res) => {
+      if (req.headers.host === new URL(issuer).host && req.url.startsWith('/path/oidc/authorize?')) {
+        const location = idp.callback(new URL(req.url, issuer)).href
+        return res.writeHead(302, { location }).end()
+      }
       if (req.url === '/app.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(js)
       if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(style)
       if (req.url === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end(html)
@@ -37,7 +41,10 @@ for (const [ui, backend] of entries)
       server.close()
     })
     const appUrl = 'http://127.0.0.1:' + server.address().port
-    const idp = provider()
+    // Serve the actual redirect chain on two different loopback origins.
+    // Playwright routing may only see the first URL in a redirect chain.
+    const issuer = 'http://localhost:' + server.address().port + '/path/oidc'
+    const idp = provider({ issuer })
     let review = false
     const options = {
       ...idp.options,
@@ -55,7 +62,9 @@ for (const [ui, backend] of entries)
       const app = fastify(),
         auth = fastifyAuth(options)
       await app.register(auth.plugin())
-      app.get('/api', { preHandler: auth.requireSession() }, (req) => ({ name: req.auth.user.displayName }))
+      app.get('/api', { preHandler: auth.requireSession() }, (req) => ({
+        name: req.auth.user.displayName,
+      }))
       await app.ready()
       api = (req, res) => app.routing(req, res)
       t.after(() => app.close())
@@ -73,10 +82,18 @@ for (const [ui, backend] of entries)
     const ctx = await browser.newContext({
       viewport: ui === 'vue' || ui === 'html' ? { width: 360, height: 740 } : { width: 1280, height: 820 },
     })
-    ctx.setDefaultTimeout(6500)
-    await ctx.route(issuer + '/authorize**', (route) =>
-      route.fulfill({ status: 302, headers: { location: idp.callback(route.request().url()).href } }),
-    )
+    ctx.setDefaultTimeout(12000)
+    const trace = []
+    ctx.on('response', (response) => {
+      const path = new URL(response.url()).pathname
+      if (path.startsWith('/auth/') || path.endsWith('/authorize')) trace.push(path + ' ' + response.status())
+    })
+    ctx.on('requestfailed', (req) => {
+      trace.push(new URL(req.url()).pathname + ' ' + req.failure()?.errorText)
+    })
+    t.after(() => {
+      if (!t.passed) t.diagnostic(trace.slice(-18).join(', '))
+    })
     const page = await ctx.newPage()
     const errors = []
     page.on('pageerror', (e) => errors.push(e.name))

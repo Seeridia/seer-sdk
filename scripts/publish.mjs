@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 
-const version = process.env.GITHUB_REF_NAME?.slice(1)
+const replay = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
+  process.env.GITHUB_REF === 'refs/heads/main'
+const version = replay
+  ? JSON.parse(await readFile('package.json', 'utf8')).version
+  : process.env.GITHUB_REF_NAME?.slice(1)
 assert.equal(process.env.GITHUB_REPOSITORY, 'Seeridia/seer-sdk')
 assert.match(version, /^\d+\.\d+\.\d+$/)
 const sums = (await readFile('dist/SHA256SUMS', 'utf8')).trim().split('\n')
@@ -19,7 +23,7 @@ for (const name of [
   'create-authority',
 ]) {
   const file = 'seeridia-' + name + '-' + version + '.tgz'
-  const path = 'dist/' + file
+  const path = './dist/' + file
   const tar = await readFile(path)
   const hash = createHash('sha256').update(tar).digest('hex')
   assert.ok(sums.includes(hash + '  ' + file))

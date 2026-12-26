@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority-admission",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "SEER Authority enhanced admission over mutually authenticated TLS",
   "license": "Apache-2.0",
   "type": "module",
@@ -29,6 +29,6 @@
     "node": ">=24"
   },
   "peerDependencies": {
-    "@seeridia/authority-server": "0.1.2"
+    "@seeridia/authority-server": "0.1.3"
   }
 }

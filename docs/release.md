@@ -1,13 +1,13 @@
 # Install and release · 0.1 preview
 
-All nine npm packages are published at `0.1.2` with the `next` tag. Use exact versions for reproducible installs. Python users can install `seer-authority[fastapi]==0.1.2` from PyPI. Both registries match the verified GitHub release archives.
+All nine npm packages are published at `0.1.3` with the `next` tag. Use exact versions for reproducible installs. Python users can install `seer-authority[fastapi]==0.1.3` from PyPI. Both registries match the verified GitHub release archives.
 
 To use the archives directly, run this example in an empty directory. It installs the matching React, browser and server packages.
 
 ```sh
-gh release download v0.1.2 --repo Seeridia/seer-sdk --pattern '*.tgz' --pattern SHA256SUMS
+gh release download v0.1.3 --repo Seeridia/seer-sdk --pattern '*.tgz' --pattern SHA256SUMS
 grep '  seeridia-.*\.tgz$' SHA256SUMS | shasum -a 256 -c
-npm install ./seeridia-authority-0.1.2.tgz ./seeridia-authority-react-0.1.2.tgz ./seeridia-authority-server-0.1.2.tgz react@19
+npm install ./seeridia-authority-0.1.3.tgz ./seeridia-authority-react-0.1.3.tgz ./seeridia-authority-server-0.1.3.tgz react@19
 ```
 
 For Next include browser, React, server and Next tarballs. For Nuxt include browser, Vue, server and Nuxt. For Svelte install the browser and Svelte archives. Admission requires the server. Each adapter needs the corresponding peer framework. Install all matching internal dependencies in one command. Python distribution names begin with seer_authority. Verify its wheel against SHA256SUMS and install the local wheel with the fastapi extra.

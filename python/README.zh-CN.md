@@ -2,16 +2,16 @@
 
 [English](README.md) · [FastAPI 示例](../examples/fastapi/) · [浏览器协议 v1](../contracts/host.md)
 
-**0.1.2 公开预览版** · Python 3.11+ · Apache-2.0
+**0.1.3 公开预览版** · Python 3.11+ · Apache-2.0
 
 FastAPI 或 Starlette 在站点后端完成 OIDC 登录。浏览器只向同源接口提交表单，通过不透明 Cookie 维持会话。客户端密钥、PKCE 校验串、令牌验证和授权决策均由服务端管理。
 
 ## 接入 FastAPI
 
-在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.1.2/)。
+在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.1.3/)。
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.1.2' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.1.3' uvicorn
 ```
 
 只使用 Starlette 可装基础包 `seer-authority`。在后端进程中配置下列变量。

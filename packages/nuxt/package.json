@@ -1,0 +1,46 @@
+{
+  "name": "@seeridia/authority-nuxt",
+  "version": "0.1.0",
+  "description": "SEER Authority for Nuxt and Nitro",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seeridia/seer-sdk.git",
+    "directory": "packages/nuxt"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "*.js",
+    "*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./server": {
+      "types": "./server.d.ts",
+      "import": "./server.js"
+    },
+    "./client": {
+      "types": "./client.d.ts",
+      "import": "./client.js"
+    }
+  },
+  "dependencies": {
+    "@seeridia/authority-server": "0.1.0",
+    "@seeridia/authority-vue": "0.1.0",
+    "@nuxt/kit": "^4.0.0",
+    "h3": "^1.15.4"
+  },
+  "peerDependencies": {
+    "nuxt": ">=4 <5",
+    "vue": ">=3.5 <4"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@seeridia/authority",
+  "version": "0.1.0",
+  "description": "Framework-neutral, same-origin SEER Authority sign-in and sessions",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seeridia/seer-sdk.git",
+    "directory": "packages/browser"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": [
+    "./style.css"
+  ],
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "style.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    },
+    "./style.css": "./style.css"
+  }
+}

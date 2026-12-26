@@ -1,0 +1,9 @@
+# Changes
+
+## 0.1.0 · Public preview
+
+- Host protocol v1, CLI and browser components for native JS, React, Vue and Svelte.
+- Node 24 ESM, Fetch, Express 5, Fastify 5, Hono 4, Next 16 App Router and Nuxt 4 Nitro samples.
+- Starlette/FastAPI with embedded single-host transactional storage. Node admission adapter and optional host session hooks.
+- Signed OpenID Connect login, local logout and review-only responses. Account administration belongs in the identity center. No implicit administrator grant, shared cross-site cookie or automatic linking.
+- Stable support, global logout across unrelated sites, mobile native SDKs and certification are outside this preview. Framework compatibility beyond the CI matrix is unverified.

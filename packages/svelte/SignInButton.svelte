@@ -1,0 +1,27 @@
+<script>
+  import { getDefaultAuth, loginLabel } from '@seeridia/authority'
+  import { onMount } from 'svelte'
+  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, fallback=true, children } = $props()
+  let state = $state(client.getSnapshot())
+  onMount(() => {
+    const stop=client.subscribe(next=>{state=next})
+    if(client.getSnapshot().status==='loading') void client.getSession()
+    return stop
+  })
+  function submit(e) {
+    e.preventDefault()
+    if(state.phase==='waiting') return void client.cancel()
+    if(state.phase==='unconfirmed')return void client.getSession()
+    client.signIn({mode:state.phase==='blocked'?'redirect':mode,method,returnTo,fallback})
+  }
+</script>
+<form class="seer-inline" action={client.basePath + '/login'} method="post" onsubmit={submit}>
+ {#if returnTo}<input type="hidden" name="returnTo" value={returnTo} />{/if}
+ {#if method}<input type="hidden" name="method" value={method} />{/if}
+ <button type="submit" class="seer-button" disabled={['checking','cancelling','redirecting','signing-out'].includes(state.phase)}>
+   {#if state.phase==='waiting'}{locale.startsWith('zh')?'取消':'Cancel'}
+   {:else if children}{@render children()}
+   {:else}{loginLabel(['blocked','unconfirmed'].includes(state.phase)?state:{phase:'idle'},locale)}{/if}
+ </button>
+ <span role="status">{state.phase==='idle'?'':[loginLabel(state,locale),state.reference].filter(Boolean).join(' · ')}</span>
+</form>

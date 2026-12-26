@@ -1,0 +1,45 @@
+{
+  "name": "@seeridia/authority-next",
+  "version": "0.1.0",
+  "description": "SEER Authority for the Next.js App Router",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seeridia/seer-sdk.git",
+    "directory": "packages/next"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "*.js",
+    "*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    "./server": {
+      "types": "./server.d.ts",
+      "import": "./server.js"
+    },
+    "./client": {
+      "types": "./client.d.ts",
+      "import": "./client.js"
+    },
+    ".": {
+      "types": "./server.d.ts",
+      "import": "./server.js"
+    }
+  },
+  "dependencies": {
+    "@seeridia/authority-react": "0.1.0",
+    "@seeridia/authority-server": "0.1.0",
+    "server-only": "0.0.1"
+  },
+  "peerDependencies": {
+    "next": ">=15 <17",
+    "react": ">=19 <20"
+  }
+}

@@ -1,0 +1,58 @@
+.seer-inline,
+.seer-card {
+  display: flex;
+  gap: var(--seer-gap, 0.65rem);
+  align-items: center;
+  flex-wrap: wrap;
+  color: inherit;
+  font: inherit;
+}
+.seer-card {
+  background: var(--seer-surface, Canvas);
+  color: var(--seer-text, CanvasText);
+  padding: var(--seer-padding, 1.25rem);
+  border: 1px solid var(--seer-border, color-mix(in srgb, currentColor 17%, transparent));
+  border-radius: var(--seer-radius, 0.75rem);
+  max-width: 24rem;
+  flex-direction: column;
+  align-items: stretch;
+}
+.seer-button {
+  font: inherit;
+  font-weight: 550;
+  font-size: var(--seer-font-size, 0.925rem);
+  min-height: 2.75rem;
+  line-height: 1.4;
+  color: var(--seer-accent-text, #fff);
+  background: var(--seer-accent, #2951b3);
+  border: 1px solid transparent;
+  border-radius: var(--seer-radius, 0.65rem);
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+}
+.seer-button:not(:disabled):hover {
+  filter: brightness(0.94);
+}
+.seer-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.seer-button:focus-visible {
+  outline: 3px solid var(--seer-focus, #4675ee);
+  outline-offset: 3px;
+}
+.seer-button.seer-secondary {
+  color: inherit;
+  background: transparent;
+  border-color: var(--seer-border, currentColor);
+}
+.seer-inline [role='status'],
+.seer-card [role='status'] {
+  font: inherit;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.seer-inline [role='status']:empty,
+.seer-card [role='status']:empty {
+  display: none;
+}

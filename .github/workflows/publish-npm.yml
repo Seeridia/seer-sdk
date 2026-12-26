@@ -1,0 +1,71 @@
+name: Publish SDK archives and npm
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      npm:
+        description: Publish the verified archives to npm via OIDC
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: sdk-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Create immutable release from tested packages
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f "seeridia-authority-${TAG#v}.tgz"
+          sha256sum -c SHA256SUMS
+          sha256sum *.tgz *.whl *.tar.gz > SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir existing
+            gh release download "$TAG" --pattern '*.tgz' --dir existing
+            for archive in *.tgz; do cmp "$archive" "existing/$archive"; done
+          else
+            gh release create "$TAG" --verify-tag --prerelease --title "SEER SDK ${TAG#v}" --notes "Public preview. Verify SHA256SUMS before installing archives. Registry availability is tracked independently." *.tgz *.whl *.tar.gz SHA256SUMS
+          fi
+  publish:
+    needs: release
+    if: (github.event_name == 'workflow_dispatch' && inputs.npm) || (github.event_name == 'push' && github.ref_name != 'v0.1.0')
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: node-packages
+          path: dist
+      - run: node scripts/publish.mjs

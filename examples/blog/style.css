@@ -1,0 +1,89 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: auto;
+  max-width: 940px;
+  padding: 0 5vw;
+  color: #152d2a;
+  font: 16px/1.65 system-ui;
+  background: #fcfcf9;
+}
+header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+header {
+  padding: 2rem 0;
+  border-bottom: 1px solid #dae0de;
+}
+a {
+  color: #07534d;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+main {
+  max-width: 650px;
+  margin: clamp(36px, 9vh, 112px) auto;
+}
+.eyebrow {
+  letter-spacing: 0.15em;
+  font-size: 0.77rem;
+  color: #36645b;
+}
+h1 {
+  font-size: clamp(29px, 6vw, 48px);
+  letter-spacing: -0.05em;
+  margin: 0;
+  line-height: 1.28;
+}
+textarea {
+  border: 1px solid #a6bdb7;
+  background: white;
+  display: block;
+  resize: vertical;
+  font: inherit;
+  width: 100%;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 10px auto 15px;
+}
+label {
+  display: block;
+  margin-top: 2rem;
+  font-weight: 600;
+}
+button {
+  background: #eff4f1;
+  color: #184b3e;
+  font: inherit;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#save {
+  background: #175d4d;
+  color: white;
+}
+#account {
+  margin: 2rem 0 1rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid #dae0de;
+}
+#options button {
+  margin: 0 0.6rem 0.5rem 0;
+}
+footer {
+  margin: 1.5rem 0;
+  color: #55706a;
+  font-size: 0.88rem;
+}

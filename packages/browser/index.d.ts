@@ -1,0 +1,65 @@
+export type User = Readonly<{
+  id: string
+  displayName: string
+  username?: string
+  email?: string
+  avatarUrl?: string
+}>
+export type Session = { status: 'anonymous'; user?: null } | { status: 'authenticated'; user: User }
+export type Phase =
+  | 'idle'
+  | 'waiting'
+  | 'checking'
+  | 'signed-in'
+  | 'redirecting'
+  | 'cancelled'
+  | 'cancelling'
+  | 'review'
+  | 'blocked'
+  | 'expired'
+  | 'denied'
+  | 'unconfirmed'
+  | 'unavailable'
+  | 'signing-out'
+export type Snapshot = Readonly<
+  (
+    { status: 'authenticated'; user: User } | { status: 'anonymous' | 'loading' | 'unavailable'; user: null }
+  ) & { phase: Phase; reference?: string }
+>
+export interface SignInOptions {
+  mode?: 'popup' | 'redirect'
+  returnTo?: string
+  method?: 'github' | 'passkey'
+  fallback?: boolean
+}
+export interface AuthOptions extends SignInOptions {
+  basePath?: string
+  initialSession?: Session
+  timeoutMs?: number
+}
+export interface BrowserAuth {
+  readonly basePath: string
+  signIn(config?: SignInOptions): void
+  signOut(): Promise<Snapshot>
+  cancel(): Promise<Snapshot>
+  getSession(): Promise<Snapshot>
+  getSnapshot(): Snapshot
+  getServerSnapshot(): Snapshot
+  subscribe(fn: (state: Snapshot) => void): () => void
+  dispose(): void
+}
+export interface WidgetOptions extends AuthOptions {
+  client?: BrowserAuth
+  locale?: string
+  card?: boolean
+  label?: string
+  onChange?: (state: Snapshot) => void
+}
+export function createAuth(options?: AuthOptions): BrowserAuth
+export function getDefaultAuth(): BrowserAuth
+export function loginLabel(state: Pick<Snapshot, 'phase'>, locale?: string): string
+export function mountSignIn(
+  host: HTMLElement,
+  options?: WidgetOptions,
+): { client: BrowserAuth; dispose(): void }
+export function defineSignIn(tag?: string): void

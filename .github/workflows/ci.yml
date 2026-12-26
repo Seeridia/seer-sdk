@@ -1,0 +1,71 @@
+name: Verify SDKs
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Require a real redis-server for store races
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y redis-server
+          redis-server --version
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run typecheck --workspace @seeridia/authority-server
+      - run: npm run verify
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: python -m pip install './python[fastapi]' pytest uvicorn
+      - run: PYTHON=python node --test tests/interop/vue-fastapi.test.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: node-packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install './python[fastapi]' uv build twine uvicorn pytest pytest-asyncio ruff mypy
+      - run: python -m pytest -c python/pyproject.toml -q python/tests examples/fastapi
+      - run: ruff check python/src python/tests examples/fastapi
+      - run: mypy --strict python/src
+      - run: python python/tests/check_dist.py
+      - if: matrix.python == '3.12'
+        run: |
+          python -m build python --outdir dist
+          python -m twine check --strict dist/*
+      - if: matrix.python == '3.12'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: python-packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5

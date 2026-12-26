@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>%TITLE% · SEER</title>
+  <link href="/sdk.css" rel="stylesheet" /><link href="/app.css" rel="stylesheet" />
+  <header><strong>SEER / %TITLE%</strong><a href="%URL%">打开 %OTHER% ↗</a></header>
+  <main>
+    <p class="eyebrow">01 &nbsp; / &nbsp; %TITLE% · SSO LAB</p>
+    <h1>今天，想写点什么？</h1>
+    <p>登录后保存到本站草稿。打开另一个站点，体验单点登录。</p>
+    <label for="body">我的草稿</label>
+    <textarea id="body" maxlength="5000" placeholder="先写，再登录。弹窗不会打断输入。" rows="5"></textarea>
+    <div class="row">
+      <button id="save" disabled>保存草稿</button><span role="status" id="feedback"></span>
+    </div>
+    <div id="account"></div>
+    <div id="options" hidden>
+      <button id="github">使用 GitHub 继续</button><button id="redirect">在当前页面登录</button>
+    </div>
+    <noscript
+      ><form method="post" action="/auth/login"><button>使用 SEER 登录</button></form></noscript
+    >
+    <footer>演示环境 · 仅供测试，请勿填写真实信息。草稿只保存在临时内存。</footer>
+  </main>
+  <script type="module" src="/app.js"></script>
+</html>

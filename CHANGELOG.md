@@ -1,9 +1,13 @@
 # Changes
 
-## 0.1.3 · Sign-in assets
+## 0.1.4 · Sign-in assets
 
 - Ship the official SEER vector, button styles and design tokens in the browser package.
 - Keep the preview version aligned across adapters, CLI and Python. Authentication and authorization policies are unchanged.
+
+## 0.1.3 · GitHub and PyPI only
+
+- The first sign-in kit archives passed verification. npm treated the archive path as a Git dependency, so use 0.1.4 for the npm packages.
 
 ## 0.1.2 · Unpublished
 

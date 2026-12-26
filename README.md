@@ -9,7 +9,7 @@
 For two disposable applications and a local issuer, follow the [Blog + Notes demo](https://github.com/Seeridia/seer-authority-oss#local-demo). No production account needed. To integrate an existing app, register its exact HTTPS callback, e.g. `https://blog.example.com/auth/callback`. Request openid and, only if needed, profile or email. Set SEER_ISSUER (including /api/auth), SEER_APP_URL (site origin), SEER_CLIENT_ID and SEER_CLIENT_SECRET on the server. Never expose these via public runtime configuration.
 
 ```sh
-npm install @seeridia/authority-server@0.1.3 express@5 pg
+npm install @seeridia/authority-server@0.1.4 express@5 pg
 ```
 
 ```js
@@ -48,7 +48,7 @@ Keep application checks on every protected resource. Identify accounts by issuer
 | Python 3.11+, Starlette and FastAPI | [seer-authority](python) | [FastAPI](examples/fastapi) |
 | Setup and diagnostics | [@seeridia/create-authority](packages/cli) | [Installation](docs/release.md) |
 
-All nine packages are on npm. Pin `0.1.3` or use the preview tag `next`. You can also [install verified tarballs](docs/release.md). For Python use `pip install 'seer-authority[fastapi]==0.1.3'` or the release wheel. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
+All nine packages are on npm. Pin `0.1.4` or use the preview tag `next`. You can also [install verified tarballs](docs/release.md). For Python use `pip install 'seer-authority[fastapi]==0.1.4'` or the release wheel. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
 
 ## Verify from source
 

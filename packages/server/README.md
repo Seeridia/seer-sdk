@@ -1,11 +1,11 @@
 # @seeridia/authority-server
 
-SEER public preview 0.1.3 · Apache-2.0 · ESM on Node.js 24 or newer.
+SEER public preview 0.1.4 · Apache-2.0 · ESM on Node.js 24 or newer.
 
 Run the OIDC client and site sessions on the backend. The browser uses the [same-origin v1 protocol](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Client credentials, provider tokens, OIDC subject and admission IDs stay on the server.
 
 ```sh
-npm install @seeridia/authority-server@0.1.3 express@5 pg
+npm install @seeridia/authority-server@0.1.4 express@5 pg
 ```
 
 ```js
@@ -162,7 +162,7 @@ Persist the supplied `StoredSession` intact, including `clientId`, any `accessId
 
 ## Enhanced admission
 
-Install `@seeridia/authority-admission@0.1.3` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
+Install `@seeridia/authority-admission@0.1.4` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
 
 | Hook | Extra input beyond `issuer`, `subject`, `clientId` | Result |
 | --- | --- | --- |

@@ -12,4 +12,4 @@
 - 有额外准入要求时，请使用[服务端 mTLS 适配器](packages/admission)，核验失败拒绝访问。身份登记和管理会话分开处理。
 - [CLI](packages/cli) 默认预览文件变更，`doctor` 只做只读检查。生产使用 HTTPS 与持久化存储，代理保留 Origin，不记录登录查询参数。
 
-9 个 npm 包均已发布。请指定版本 `0.1.3` 或预览标签 `next`。安装命令与离线安装方式见[发行说明](docs/release.md)。验证命令见[英文首页](README.md#verify-from-source)。测试使用合成用户和一次性数据库。发现安全问题请走[私密报告](SECURITY.md)。
+9 个 npm 包均已发布。请指定版本 `0.1.4` 或预览标签 `next`。安装命令与离线安装方式见[发行说明](docs/release.md)。验证命令见[英文首页](README.md#verify-from-source)。测试使用合成用户和一次性数据库。发现安全问题请走[私密报告](SECURITY.md)。

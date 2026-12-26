@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Framework-neutral, same-origin SEER Authority sign-in and sessions",
   "license": "Apache-2.0",
   "type": "module",
@@ -13,12 +13,17 @@
     "access": "public"
   },
   "sideEffects": [
-    "./style.css"
+    "./style.css",
+    "./brand/button.css"
   ],
   "files": [
     "index.js",
     "index.d.ts",
     "style.css",
+    "brand/seer.svg",
+    "brand/button.css",
+    "brand/tokens.json",
+    "brand/preview.html",
     "README.md",
     "LICENSE"
   ],
@@ -27,6 +32,10 @@
       "types": "./index.d.ts",
       "import": "./index.js"
     },
-    "./style.css": "./style.css"
+    "./style.css": "./style.css",
+    "./brand/seer.svg": "./brand/seer.svg",
+    "./brand/button.css": "./brand/button.css",
+    "./brand/tokens.json": "./brand/tokens.json",
+    "./brand/preview.html": "./brand/preview.html"
   }
 }

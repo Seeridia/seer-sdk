@@ -72,7 +72,12 @@ export function SignInButton({
     method && h('input', { type: 'hidden', name: 'method', value: method }),
     h(
       'button',
-      { type: 'submit', className, disabled: disabled || busy },
+      {
+        type: 'submit',
+        className,
+        disabled: disabled || busy,
+        'data-seer-plain': waiting || state.phase === 'unconfirmed' ? '' : undefined,
+      },
       waiting
         ? zh
           ? '取消'

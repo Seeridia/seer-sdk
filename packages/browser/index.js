@@ -347,6 +347,7 @@ export function mountSignIn(host, opts = {}) {
         : 'Sign out'
       : (opts.label ?? loginLabel({ phase: 'idle' }, opts.locale))
     button.disabled = busy || waiting || state.status === 'loading'
+    button.toggleAttribute('data-seer-plain', auth || state.phase === 'unconfirmed')
     if (state.phase === 'blocked' || state.phase === 'unconfirmed')
       button.textContent = loginLabel(state, opts.locale)
     secondary.hidden = !waiting

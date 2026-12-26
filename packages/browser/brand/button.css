@@ -1,0 +1,101 @@
+/* Optional. Import after the SDK's style.css, or use alone on a native .seer-button. */
+[data-seer-theme='white'] {
+  --seer-brand-bg: #ffffff;
+  --seer-brand-fg: #1e53b0;
+  --seer-brand-border: #1e53b0;
+  --seer-brand-hover: #f0f5ff;
+  --seer-brand-pressed: #dfeaff;
+}
+
+[data-seer-theme='dark'] {
+  --seer-brand-bg: #182436;
+  --seer-brand-fg: #ffffff;
+  --seer-brand-border: transparent;
+  --seer-brand-hover: #25364f;
+  --seer-brand-pressed: #0c1423;
+}
+
+[data-seer-size='compact'] {
+  --seer-brand-height: 36px;
+  --seer-brand-logo: 18px;
+  --seer-brand-gap: 8px;
+  --seer-brand-padding: 12px;
+  --seer-brand-type: 0.875rem;
+}
+
+.seer-button:not(.seer-secondary, [data-seer-plain], [hidden]) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  gap: var(--seer-brand-gap, 10px);
+  min-height: var(--seer-brand-height, 46px);
+  max-width: 100%;
+  padding: 5px var(--seer-brand-padding, 18px);
+  border: 1px solid var(--seer-brand-border, transparent);
+  border-radius: 10px;
+  background: var(--seer-brand-bg, #1e53b0);
+  color: var(--seer-brand-fg, #ffffff);
+  font: inherit;
+  font-size: var(--seer-brand-type, 0.9375rem);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+@supports (mask-size: contain) or (-webkit-mask-size: contain) {
+  .seer-button:not(.seer-secondary, [data-seer-plain], [hidden])::before {
+    content: '';
+    flex: none;
+    width: var(--seer-brand-logo, 22px);
+    height: var(--seer-brand-logo, 22px);
+    background-color: currentColor;
+    -webkit-mask: url('./seer.svg') center / contain no-repeat;
+    mask: url('./seer.svg') center / contain no-repeat;
+  }
+}
+
+.seer-button:not(.seer-secondary, [data-seer-plain], :disabled, [aria-disabled='true']):hover {
+  background: var(--seer-brand-hover, #184896);
+  filter: none;
+}
+
+.seer-button:not(.seer-secondary, [data-seer-plain], :disabled, [aria-disabled='true']):active {
+  background: var(--seer-brand-pressed, #123874);
+}
+
+.seer-button:not(.seer-secondary, [data-seer-plain]):is(:disabled, [aria-disabled='true']) {
+  cursor: not-allowed;
+  opacity: 0.55;
+  filter: none;
+}
+
+.seer-button:not(.seer-secondary, [data-seer-plain]):focus-visible {
+  outline: 3px solid #1e53b0;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+@media (forced-colors: active) {
+  .seer-button:not(.seer-secondary, [data-seer-plain]) {
+    border-color: currentColor;
+  }
+
+  .seer-button:not(.seer-secondary, [data-seer-plain])::before {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+
+  .seer-button:not(.seer-secondary, [data-seer-plain]):is(:disabled, [aria-disabled='true']) {
+    color: GrayText;
+    opacity: 1;
+  }
+
+  .seer-button:not(.seer-secondary, [data-seer-plain]):focus-visible {
+    outline-color: Highlight;
+  }
+}

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.1 · Sign-in assets
+
+- Ship the official SEER vector, button styles and design tokens in the browser package.
+- Keep the preview version aligned across adapters, CLI and Python. Authentication and authorization policies are unchanged.
+
 ## 0.1.0 · Public preview
 
 - Host protocol v1, CLI and browser components for native JS, React, Vue and Svelte.

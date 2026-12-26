@@ -14,6 +14,8 @@ import { toRequest, sendResponse } from '@seeridia/authority-server/node'
 import { bundle, html } from '../scripts/bundle.mjs'
 import { provider } from '../packages/server/test/fixture.mjs'
 const style = readFileSync(new URL(import.meta.resolve('@seeridia/authority/style.css')))
+const brand = readFileSync(new URL(import.meta.resolve('@seeridia/authority/brand/button.css')))
+const logo = readFileSync(new URL(import.meta.resolve('@seeridia/authority/brand/seer.svg')))
 const entries = [
   ['html', 'hono'],
   ['react', 'express'],
@@ -23,14 +25,18 @@ const entries = [
 for (const [ui, backend] of entries)
   test(ui + ' × ' + backend + ' popup, host access, logout and preserved draft', async (t) => {
     const js = await bundle(ui)
+    // Hold the first redirect so the temporary Cancel action can be inspected.
+    const authorize = Promise.withResolvers()
     let api
     const server = createServer((req, res) => {
       if (req.headers.host === new URL(issuer).host && req.url.startsWith('/path/oidc/authorize?')) {
         const location = idp.callback(new URL(req.url, issuer)).href
-        return res.writeHead(302, { location }).end()
+        return authorize.promise.then(() => res.writeHead(302, { location }).end())
       }
       if (req.url === '/app.js') return res.writeHead(200, { 'content-type': 'text/javascript' }).end(js)
       if (req.url === '/style.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(style)
+      if (req.url === '/button.css') return res.writeHead(200, { 'content-type': 'text/css' }).end(brand)
+      if (req.url === '/seer.svg') return res.writeHead(200, { 'content-type': 'image/svg+xml' }).end(logo)
       if (req.url === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end(html)
       return api(req, res)
     })
@@ -103,15 +109,24 @@ for (const [ui, backend] of entries)
     const logout = page.getByRole('button', { name: 'Sign out' })
     await page.getByLabel('Draft').fill('A post')
     assert.equal(await status(), 401)
+    const mask = (button) => button.evaluate((el) => getComputedStyle(el, '::before').maskImage)
+    assert.equal(await mask(login), 'none')
+    await page.addStyleTag({ url: appUrl + '/button.css' })
+    assert.match(await mask(login), /\/seer\.svg/)
+    assert.equal((await login.boundingBox()).height, 46)
     await login.focus()
     await login.press('Enter')
+    assert.equal(await mask(page.getByRole('button', { name: 'Cancel' })), 'none')
+    authorize.resolve()
     await logout.waitFor()
+    assert.equal(await mask(logout), 'none')
     assert.equal(await status(), 200)
     assert.equal(await page.getByLabel('Draft').inputValue(), 'A post')
     assert.ok(!(await page.content()).includes('private-oidc-subject'))
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await logout.click()
     await login.waitFor()
+    assert.match(await mask(login), /\/seer\.svg/)
     assert.equal(await status(), 401)
     review = true
     await login.click()

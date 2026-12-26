@@ -56,6 +56,7 @@ export const SignInButton = {
             {
               type: 'submit',
               class: 'seer-button',
+              'data-seer-plain': ['waiting', 'unconfirmed'].includes(s.value.phase) ? '' : undefined,
               disabled: ['checking', 'cancelling', 'redirecting', 'signing-out'].includes(s.value.phase),
             },
             s.value.phase === 'waiting'

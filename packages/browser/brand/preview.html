@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign-in button · SEER Authority</title>
+  <link rel="stylesheet" href="./button.css">
+  <style>
+    body { max-width: 48rem; margin: 5vh auto; padding: 0 1.25rem; font: 16px/1.5 system-ui, sans-serif; color: #182436; }
+    header, form, footer, label { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+    header { color: #1e53b0; font-weight: 650; }
+    header::before { content: ''; width: 2rem; height: 2rem; background: currentColor;
+      -webkit-mask: url('./seer.svg') center / contain no-repeat; mask: url('./seer.svg') center / contain no-repeat; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; letter-spacing: -.04em; margin: 2rem 0 1rem; }
+    p { color: #485874; }
+    #stage { display: grid; place-items: center; min-height: 11rem; padding: 1rem;
+      background: radial-gradient(#ccd8eb 1px, transparent 1px) center / 16px 16px #f2f6fc; border-radius: 12px; }
+    form, footer { gap: 1rem 1.5rem; padding: 1rem 0; }
+    select, #copy { font: inherit; color: #1e53b0; border: 1px solid #8798b5; padding: .35rem .75rem;
+      border-radius: 6px; background: white; cursor: pointer; }
+    input { accent-color: #1e53b0; width: 1rem; height: 1rem; margin: 0; }
+    pre { background: #182436; color: white; padding: 1.25rem; border-radius: 10px; font: .875rem/1.65 ui-monospace, monospace;
+      white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+    #copy { margin-top: 1rem; margin-right: .5rem; }
+    footer { margin-top: 1.5rem; border-top: 1px solid #ccd8eb; }
+    a { color: #1e53b0; text-underline-offset: .2em; }
+  </style>
+</head>
+<body>
+  <header>SEER Authority</header>
+  <main>
+    <h1>Sign-in button</h1>
+    <p>Try the pressed state or use Tab to check keyboard focus. This preview never signs you in.</p>
+    <div id="stage"><button class="seer-button" type="button">Sign in with SEER</button></div>
+    <form id="controls">
+      <label>Theme
+        <select name="theme">
+          <option value="blue">Blue</option>
+          <option value="white">White</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label><input type="checkbox" name="compact">Compact</label>
+      <label><input type="checkbox" name="inactive">Disabled</label>
+    </form>
+    <pre><code id="snippet"></code></pre>
+    <button type="button" id="copy">Copy HTML</button>
+    <span role="status"></span>
+  </main>
+  <footer>
+    Download
+    <a href="./seer.svg" download>SEER SVG</a>
+    <a href="./button.css" download>Button CSS</a>
+    <a href="./tokens.json" download>Design tokens</a>
+  </footer>
+  <script>
+    const controls = document.querySelector('#controls')
+    const button = document.querySelector('#stage button')
+    const snippet = document.querySelector('#snippet')
+    const message = document.querySelector('[role="status"]')
+    function render() {
+      if (controls.elements.theme.value === 'blue') delete button.dataset.seerTheme
+      else button.dataset.seerTheme = controls.elements.theme.value
+      if (controls.elements.compact.checked) button.dataset.seerSize = 'compact'
+      else delete button.dataset.seerSize
+      button.disabled = controls.elements.inactive.checked
+      const submit = button.cloneNode(true)
+      submit.type = 'submit'
+      snippet.textContent = '<link rel="stylesheet" href="./button.css">\n' +
+        '<form method="post" action="/auth/login">\n  ' + submit.outerHTML + '\n</form>'
+      message.textContent = ''
+    }
+    controls.addEventListener('change', render)
+    render()
+    document.querySelector('#copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(snippet.textContent)
+        message.textContent = 'HTML copied.'
+      } catch {
+        window.getSelection().selectAllChildren(snippet)
+        message.textContent = 'Press Ctrl+C or ⌘C to copy.'
+      }
+    })
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@ Use this package in a trusted server process on the private network. Create a de
 
 ## Read the current identity and one page
 
-Install the matching preview with `npm install --save-exact @seeridia/authority-management@0.3.0`. From the source workspace run `npm ci --ignore-scripts`. For an interactive Bash session, use a hidden prompt.
+Install the matching preview with `npm install --save-exact @seeridia/authority-management@0.4.0`. From the source workspace run `npm ci --ignore-scripts`. For an interactive Bash session, use a hidden prompt.
 
 ```bash
 export SEER_URL=https://authority.private.example

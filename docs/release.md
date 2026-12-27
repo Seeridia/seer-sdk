@@ -1,6 +1,6 @@
-# Install and release · 0.3 preview
+# Install and release · 0.4 preview
 
-Download the release archives and `SHA256SUMS` from [v0.3.0](https://github.com/Seeridia/seer-sdk/releases/tag/v0.3.0) into `dist/` for a local installation. To build from source instead, use `npm ci --ignore-scripts` and `npm run verify` to produce and verify local archives. The following example runs from the SDK root and installs the management client with both executables in a disposable consumer.
+Download the release archives and `SHA256SUMS` from [v0.4.0](https://github.com/Seeridia/seer-sdk/releases/tag/v0.4.0) into `dist/` for a local installation. To build from source instead, use `npm ci --ignore-scripts` and `npm run verify` to produce and verify local archives. The following example runs from the SDK root and installs the management client with both executables in a disposable consumer.
 
 ```sh
 cd dist
@@ -8,12 +8,12 @@ shasum -a 256 -c SHA256SUMS
 archives=$PWD
 cd "$(mktemp -d)"
 npm init -y
-npm install --ignore-scripts "$archives/seeridia-authority-management-0.3.0.tgz" "$archives/seeridia-authority-mcp-0.3.0.tgz" "$archives/seeridia-create-authority-0.3.0.tgz"
+npm install --ignore-scripts "$archives/seeridia-authority-management-0.4.0.tgz" "$archives/seeridia-authority-mcp-0.4.0.tgz" "$archives/seeridia-create-authority-0.4.0.tgz"
 npx --offline create-authority mcp config
-npx --offline -y @seeridia/authority-mcp@0.3.0 --help
+npx --offline -y @seeridia/authority-mcp@0.4.0 --help
 ```
 
-Use exact preview versions or the `next` npm tag. Pin the package version in automation. Install Python with `python -m pip install 'seer-authority==0.3.0'` or use the verified wheel. The management client requires no FastAPI extra.
+Use exact preview versions or the `next` npm tag. Pin the package version in automation. Install Python with `python -m pip install 'seer-authority==0.4.0'` or use the verified wheel. The management client requires no FastAPI extra.
 
 For Next include browser, React, server and Next tarballs. For Nuxt include browser, Vue, server and Nuxt. For Svelte install the browser and Svelte archives. Admission requires the server. Each adapter needs the corresponding peer framework. Install all matching internal dependencies in one command. Python distribution names begin with seer_authority. Verify its wheel against SHA256SUMS and install the local wheel with the fastapi extra.
 
@@ -28,7 +28,7 @@ npm run check:management -- ../seer-authority/docs/contracts/management.openapi.
 PYTHON=python node --test tests/management.test.mjs
 ```
 
-The integration suite requires OpenSSL and the installed Python distribution. It creates disposable local TLS identities, checks all 35 operations over mTLS and verifies pinned npx startup without contacting a registry. For a published preview use `npx -y @seeridia/authority-mcp@0.3.0`. Preview releases use the `next` tag.
+The integration suite requires OpenSSL and the installed Python distribution. It creates disposable local TLS identities, checks all 35 operations over mTLS and verifies pinned npx startup without contacting a registry. For a published preview use `npx -y @seeridia/authority-mcp@0.4.0`. Preview releases use the `next` tag.
 
 
 CI is read-only on pull requests. Push a protected version tag only after the main branch is green, names and versions match, secret and license checks pass, and the changelog and protocol fixtures are current. The release workflow reruns checks, packs, tests an empty consumer, builds both full-stack applications, and uploads the tested archives and hashes. The Python workflow waits for the archives and verifies them before the pypi environment can use an OIDC identity. Bind PyPI to publish-python.yml. Bind npm packages to publish-npm.yml in the npm environment. For the initial preview the npm bootstrap is separate, using the GitHub release archives through the authenticated owner. Use `next` for previews. Future tags publish with OIDC. Never put a maintainer login or production secret in CI.

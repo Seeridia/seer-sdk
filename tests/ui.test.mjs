@@ -470,3 +470,30 @@ async function crossSite(t, backend) {
   assert.equal(await draft.inputValue(), 'A post')
   assert.equal(await page.evaluate(() => scrollY), scroll)
 }
+
+test('embedded card layouts fit narrow screens and preserve the host content', async (t) => {
+  const browser = await chromium.launch()
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.setContent('<textarea>Draft</textarea><div id="mount"></div>')
+  await page.addStyleTag({ content: style.toString() })
+  const source = readFileSync(new URL('../packages/browser/index.js',import.meta.url),'utf8')
+  for (const width of [360,1440]) {
+    await page.setViewportSize({width,height:800})
+    for (const layout of ['full','compact','borderless']) {
+      const bounds = await page.evaluate(async ({source,layout}) => {
+        const module = await import(URL.createObjectURL(new Blob([source],{type:'text/javascript'})))
+        const host = document.querySelector('#mount')
+        const widget = module.mountSignIn(host,{ layout, theme: 'dark', mode:'embedded',
+          initialSession:{status:'anonymous'},locale:'zh-CN' })
+        const card = host.firstElementChild
+        const style = getComputedStyle(card)
+        const values = [card.dataset.seerLayout,style.colorScheme,style.borderTopWidth,card.getBoundingClientRect().right <= innerWidth]
+        widget.dispose()
+        return values
+      },{source,layout})
+      assert.deepEqual(bounds,[layout,'dark',layout === 'borderless' ? '0px':'1px',true])
+      assert.equal(await page.locator('textarea').inputValue(),'Draft')
+    }
+  }
+})

@@ -2,9 +2,9 @@
 
 Same-origin session client. Use a SEER SDK server or an existing backend implementing [the host contract](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Never place OAuth credentials in the frontend.
 
-[JavaScript + Node.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=browser-node&version=0.3.0) · [Components](https://authority-docs.seeridia.top/en/components/?frontend=browser&version=0.3.0) · [会话 API](https://authority-docs.seeridia.top/reference/)
+[JavaScript + Node.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=browser-node&version=0.4.0) · [Components](https://authority-docs.seeridia.top/en/components/?frontend=browser&version=0.4.0) · [会话 API](https://authority-docs.seeridia.top/reference/)
 
-## Public preview 0.3.0
+## Public preview 0.4.0
 
 ```js
 import { mountSignIn, defineSignIn } from '@seeridia/authority'
@@ -27,6 +27,17 @@ Keep the article and draft mounted. The SDK opens a same-page dialog by default.
 The host callback's ready message only triggers a check. The client matches the origin, frame window and attempt, claims the result through `/auth/complete` and reads `/auth/session`. Resume only when the site session is authenticated. Keep cancel and retry accessible. Test keyboard focus after cancellation, timeout, denied access and an unregistered origin. If GitHub is unavailable in the frame, provide [account help](https://authority-docs.seeridia.top/en/identity/#availability).
 
 中文 · 请保留草稿，在隔离页面中完成身份验证。收到通知后仍需确认本站会话。取消应回到登录按钮，超时或未确认时保留重试入口。
+
+### Layout and theme
+
+```js
+const widget = mountSignIn(document.querySelector('#account'), {
+  mode: 'embedded', layout: 'borderless', theme: 'auto', locale: 'en'
+})
+// Dispose the widget before removing the host element.
+```
+
+Use `full` for a standalone card, `compact` for a narrow panel and `borderless` inside an existing panel. Choose `light`, `dark` or `auto` for the host controls. The issuer renders its own cross-origin credential form. These options require 0.4.0 or later.
 
 ## SEER sign-in button · 登录按钮
 

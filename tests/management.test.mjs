@@ -888,12 +888,12 @@ test('CLI management over mTLS uses the same operations, defaults to preview and
   const template = JSON.parse(await command(['mcp', 'config'])).mcpServers['seer-authority']
   assert.deepEqual(template, {
     command: 'npx',
-    args: ['-y', '@seeridia/authority-mcp@0.3.0'],
+    args: ['-y', '@seeridia/authority-mcp@0.4.0'],
     env: { SEER_URL: '<YOUR_PRIVATE_HTTPS_ORIGIN>', SEER_TOKEN: '<YOUR_TOKEN>' },
   })
   const instructions = await command(['mcp', 'install'])
   assert.match(instructions, /seer_get_identity/)
-  assert.ok(instructions.includes('npx -y @seeridia/authority-mcp@0.3.0'))
+  assert.ok(instructions.includes('npx -y @seeridia/authority-mcp@0.4.0'))
   assert.ok(instructions.includes('SEER_CLIENT_CERT_FILE'))
   assert.match(await command(['management', '--help']), /publish-policies/)
   for (const row of cases) {
@@ -938,7 +938,7 @@ async function connect(t, api, { npx = false, mode = 'legacy' } = {}) {
   const transport = new StdioClientTransport({
     command: npx ? 'npx' : process.execPath,
     args: npx
-      ? ['-y', '@seeridia/authority-mcp@0.3.0']
+      ? ['-y', '@seeridia/authority-mcp@0.4.0']
       : [resolve('node_modules/@seeridia/authority-mcp/mcp.js')],
     env: api.env,
     stderr: 'pipe',
@@ -1051,7 +1051,7 @@ test('official MCP stdio client invokes the 35 tools over mTLS with a fixed audi
   assert.match(denied.content[0].text, /403/)
 })
 
-test('npx -y @seeridia/authority-mcp@0.3.0 works offline with the locally installed package', async (t) => {
+test('npx -y @seeridia/authority-mcp@0.4.0 works offline with the locally installed package', async (t) => {
   const tls = tlsFiles(t)
   const api = await fixture(t, tls.server)
   Object.assign(api.env, tls.files)

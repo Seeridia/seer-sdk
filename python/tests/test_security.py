@@ -235,3 +235,13 @@ async def test_non_callback_routes_require_the_configured_site(client, issuer):
         response = await client.post(path, data={"returnTo": "/"}, headers=ORIGIN)
         assert response.status_code == 400
     assert not issuer.calls
+
+
+async def test_profile_not_granted(issuer, store):
+    issuer.token_fields = {"scope": "openid"}
+    config = configure(issuer, store, scopes=["profile", "email"])
+    async with client_for(application(config)) as browser:
+        cb = await start(browser, issuer)
+        assert (await browser.get("/auth/callback", params=cb)).status_code == 303
+        profile = (await browser.get("/auth/session")).json()["user"]
+        assert profile == {"id": profile["id"], "displayName": "SEER user"}

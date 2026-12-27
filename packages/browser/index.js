@@ -273,6 +273,8 @@ export function createAuth(options = {}) {
         } else {
           dialog = document.createElement('dialog')
           dialog.className = 'seer-dialog'
+          if (opts.theme) dialog.dataset.seerTheme = opts.theme
+          if (opts.layout) dialog.dataset.seerLayout = opts.layout
           dialog.setAttribute('aria-label', frame.title)
           const close = document.createElement('button')
           close.type = 'button'
@@ -433,7 +435,9 @@ export function mountSignIn(host, opts = {}) {
   const zh = opts.locale?.toLowerCase().startsWith('zh')
   const doc = host.ownerDocument
   const wrapper = doc.createElement('div')
-  wrapper.className = opts.card ? 'seer-card' : 'seer-inline'
+  wrapper.className = opts.card || opts.layout ? 'seer-card' : 'seer-inline'
+  if (opts.layout) wrapper.dataset.seerLayout = opts.layout
+  if (opts.theme) wrapper.dataset.seerTheme = opts.theme
   const button = doc.createElement('button')
   const secondary = doc.createElement('button')
   const status = doc.createElement('span')
@@ -473,7 +477,7 @@ export function mountSignIn(host, opts = {}) {
     const state = client.getSnapshot()
     if (state.phase === 'unconfirmed') return void client.getSession()
     if (state.status === 'authenticated') return void client.signOut()
-    client.signIn({ ...opts, mode: state.phase === 'blocked' ? 'redirect' : opts.mode })
+    client.signIn({ ...opts, mode: state.phase === 'blocked' && opts.mode !== 'embedded' ? 'redirect' : opts.mode })
   }
   secondary.onclick = () => void client.cancel()
   const stop = client.subscribe(draw)
@@ -498,6 +502,8 @@ export function defineSignIn(tag = 'seer-sign-in') {
         if (!this.widget)
           this.widget = mountSignIn(this, {
             mode: ['popup','embedded'].includes(this.getAttribute('mode')) ? this.getAttribute('mode') : 'redirect',
+            layout: this.getAttribute('layout') || undefined,
+            theme: this.getAttribute('theme') || undefined,
             locale: this.lang || this.ownerDocument.documentElement.lang,
             returnTo: this.getAttribute('return-to') || undefined,
             basePath: this.getAttribute('base-path') || undefined,

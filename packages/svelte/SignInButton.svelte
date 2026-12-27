@@ -1,7 +1,7 @@
 <script>
   import { getDefaultAuth, loginLabel } from '@seeridia/authority'
   import { onMount } from 'svelte'
-  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, container, fallback=true, children } = $props()
+  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, layout, theme, container, fallback=true, children } = $props()
   let state = $state(client.getSnapshot())
   onMount(() => {
     const stop=client.subscribe(next=>{state=next})
@@ -12,10 +12,10 @@
     e.preventDefault()
     if(state.phase==='waiting') return void client.cancel()
     if(state.phase==='unconfirmed')return void client.getSession()
-    client.signIn({mode:state.phase==='blocked'?'redirect':mode,method,returnTo,fallback,locale,container})
+    client.signIn({mode:state.phase==='blocked' && mode!=='embedded'?'redirect':mode,method,returnTo,fallback,locale,container,layout,theme})
   }
 </script>
-<form class="seer-inline" action={client.basePath + '/login'} method="post" onsubmit={submit}>
+<form class="seer-inline" data-seer-layout={layout} data-seer-theme={theme} action={client.basePath + '/login'} method="post" onsubmit={submit}>
  {#if returnTo}<input type="hidden" name="returnTo" value={returnTo} />{/if}
  {#if method}<input type="hidden" name="method" value={method} />{/if}
  <button type="submit" class="seer-button"

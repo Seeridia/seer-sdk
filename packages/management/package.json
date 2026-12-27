@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority-management",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "TypeScript and Node.js client for the SEER Authority management API",
   "license": "Apache-2.0",
   "type": "module",

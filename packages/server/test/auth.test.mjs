@@ -234,3 +234,12 @@ test('default scopes redact profile fields and an unverified email is never proj
     assert.notEqual(session.user.id, subject)
   }
 })
+
+test('a narrower grant omits unapproved profile fields even with extra UserInfo claims', async () => {
+  const { send, login, settings } = setup({ scopes: ['profile', 'email'] })
+  settings.grantedScope = 'openid email'
+  const response = await (await login()).callback()
+  assert.equal(response.status, 303)
+  const { user } = await (await send('session', undefined, cookies(response))).json()
+  assert.deepEqual(user, { id: user.id, displayName: 'SEER user', email: 'user@example.test' })
+})

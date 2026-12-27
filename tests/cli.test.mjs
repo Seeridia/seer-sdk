@@ -60,7 +60,7 @@ for (const [frontend, framework, file, source] of [
     assert.equal(preview.status, 0)
     assert.match(preview.stdout, /mode[=: ]+['"]redirect['"]/)
     assert.match(preview.stdout, /npm install @seeridia\/authority@0\.3\.0/)
-    if (frontend !== 'html') assert.ok(preview.stdout.includes('@seeridia/authority-' + frontend + '@0.3.0'))
+    if (frontend !== 'html') assert.ok(preview.stdout.includes('@seeridia/authority-' + frontend + '@0.4.0'))
     if (framework === 'fastapi') {
       assert.match(preview.stdout, /seer-authority\[fastapi\]==0\.3\.0/)
       assert.doesNotMatch(preview.stdout, /authority-server/)

@@ -157,7 +157,9 @@ class Provider:
                 )
                 if info.get("sub") != subject:
                     raise AuthError("access_denied")
-        return subject, self._profile(subject, info)
+        granted = tokens.get("scope", " ".join(self.scopes))
+        scopes = set(granted.split(" ")) if isinstance(granted, str) else set()
+        return subject, self._profile(subject, info, scopes)
 
     def _validate(self, token: str, keys: KeySet, nonce: str, access: str) -> dict[str, Any]:
         try:
@@ -184,14 +186,15 @@ class Provider:
         except (JoseError, KeyError, TypeError, ValueError) as exc:
             raise AuthError("access_denied") from exc
 
-    def _profile(self, subject: str, claims: dict[str, Any]) -> User:
+    def _profile(self, subject: str, claims: dict[str, Any], granted: set[str]) -> User:
+        scopes = granted.intersection(self.scopes)
         key = json.dumps(
             [self.issuer, self.client_id, subject], ensure_ascii=False, separators=(",", ":")
         ).encode()
         digest = hmac.digest(self.public_id_secret.encode(), key, "sha256")
         public_id = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
         user: User = {"id": public_id, "displayName": "SEER user"}
-        if "profile" in self.scopes:
+        if "profile" in scopes:
             if _text(claims.get("preferred_username")):
                 user["username"] = claims["preferred_username"].strip()
                 user["displayName"] = user["username"]
@@ -203,7 +206,7 @@ class Provider:
                 if url.hostname and url.username is None and "\\" not in picture:
                     user["avatarUrl"] = picture
         if (
-            "email" in self.scopes
+            "email" in scopes
             and claims.get("email_verified") is True
             and _text(claims.get("email"), 320)
         ):

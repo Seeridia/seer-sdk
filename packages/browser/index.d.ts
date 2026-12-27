@@ -30,6 +30,10 @@ export interface SignInOptions {
   mode?: 'popup' | 'redirect' | 'embedded'
   /** Mount inline instead of using the in-page dialog. */
   container?: HTMLElement
+  locale?: string
+  /** Controls the host surface. Credentials always stay in the issuer frame. */
+  layout?: 'full' | 'compact' | 'borderless'
+  theme?: 'light' | 'dark' | 'auto'
   returnTo?: string
   method?: 'github' | 'passkey'
   fallback?: boolean
@@ -52,7 +56,6 @@ export interface BrowserAuth {
 }
 export interface WidgetOptions extends AuthOptions {
   client?: BrowserAuth
-  locale?: string
   card?: boolean
   label?: string
   onChange?: (state: Snapshot) => void

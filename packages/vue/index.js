@@ -28,6 +28,8 @@ export function useSession() {
 const props = {
   mode: { type: String, default: 'redirect' },
   container: Object,
+  layout: String,
+  theme: String,
   locale: String,
   method: String,
   returnTo: String,
@@ -46,12 +48,12 @@ export const SignInButton = {
       e.preventDefault()
       if (s.value.phase === 'waiting') return void auth.cancel()
       if (s.value.phase === 'unconfirmed') return void auth.getSession()
-      auth.signIn({ ...p, mode: s.value.phase === 'blocked' ? 'redirect' : p.mode })
+      auth.signIn({ ...p, mode: s.value.phase === 'blocked' && p.mode !== 'embedded' ? 'redirect' : p.mode })
     }
     return () =>
       h(
         'form',
-        { class: 'seer-inline', action: auth.basePath + '/login', method: 'post', onSubmit: submit },
+        { class: 'seer-inline', 'data-seer-layout': p.layout, 'data-seer-theme': p.theme, action: auth.basePath + '/login', method: 'post', onSubmit: submit },
         [
           p.returnTo && h('input', { type: 'hidden', name: 'returnTo', value: p.returnTo }),
           p.method && h('input', { type: 'hidden', name: 'method', value: p.method }),
@@ -89,7 +91,7 @@ export const SignInCard = {
   props,
   setup(p, { slots }) {
     return () =>
-      h('section', { class: 'seer-card' }, [slots.header?.(), h(SignInButton, p, slots), slots.footer?.()])
+      h('section', { class: 'seer-card', 'data-seer-layout': p.layout, 'data-seer-theme': p.theme }, [slots.header?.(), h(SignInButton, p, slots), slots.footer?.()])
   },
 }
 export const UserMenu = {

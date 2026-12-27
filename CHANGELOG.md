@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.0 · Embedded sign-in and consent
+
+- Choose a full, compact or borderless layout and a light, dark or automatic theme for host controls.
+- Keep embedded sign-in on the current page when a retry is needed.
+- Limit optional profile and email fields to granted scopes in the Node.js and Python SDKs.
+
 ## 0.3.0 · Private management
 
 - Add TypeScript and Python management clients and 35 local stdio MCP tools backed by the official MCP SDK.

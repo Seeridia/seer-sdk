@@ -51,6 +51,8 @@ export function SignInButton({
   returnTo,
   fallback,
   locale,
+  layout,
+  theme,
   children,
   className = 'seer-button',
   disabled = false,
@@ -67,11 +69,11 @@ export function SignInButton({
     e.preventDefault()
     if (waiting) return void auth.cancel()
     if (state.phase === 'unconfirmed') return void auth.getSession()
-    auth.signIn({ mode: state.phase === 'blocked' ? 'redirect' : mode, returnTo, method, fallback, locale, container })
+    auth.signIn({ mode: state.phase === 'blocked' && mode !== 'embedded' ? 'redirect' : mode, returnTo, method, fallback, locale, container, layout, theme })
   }
   return h(
     'form',
-    { action: auth.basePath + '/login', method: 'post', onSubmit: submit, className: 'seer-inline' },
+    { action: auth.basePath + '/login', method: 'post', onSubmit: submit, className: 'seer-inline', 'data-seer-layout': layout, 'data-seer-theme': theme },
     returnTo && h('input', { type: 'hidden', name: 'returnTo', value: returnTo }),
     method && h('input', { type: 'hidden', name: 'method', value: method }),
     h(
@@ -99,7 +101,7 @@ export function SignInButton({
 export function SignInCard({ title, footer, ...props }) {
   return h(
     'section',
-    { className: 'seer-card' },
+    { className: 'seer-card', 'data-seer-layout': props.layout, 'data-seer-theme': props.theme },
     title && h('strong', null, title),
     h(SignInButton, props),
     footer,

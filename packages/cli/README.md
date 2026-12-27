@@ -1,13 +1,13 @@
 # @seeridia/create-authority
 
-Node.js 24+ · [SDK setup](https://authority-docs.seeridia.top/en/sdk/?version=0.3.0) · [Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.3.0) · [排查问题](https://authority-docs.seeridia.top/troubleshooting/)
+Node.js 24+ · [SDK setup](https://authority-docs.seeridia.top/en/sdk/?version=0.4.0) · [Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.4.0) · [排查问题](https://authority-docs.seeridia.top/troubleshooting/)
 
-## Public preview 0.3.0
+## Public preview 0.4.0
 
 Run in the application directory. Review the preview before repeating `init` with `--write`.
 
 ```sh
-npm install -D --save-exact @seeridia/create-authority@0.3.0
+npm install -D --save-exact @seeridia/create-authority@0.4.0
 npx create-authority init --framework express
 npx create-authority doctor --offline
 ```
@@ -20,7 +20,7 @@ Without `--framework`, the CLI checks dependencies for Next.js, Nuxt or Express,
 | `express`     | `authority.mjs`                                        | Mount `app.use(auth.basePath, auth.router())` before body parsers.                                                                                        |
 | `next`        | `app/auth/[...seer]/route.js` under the root or `src/` | Use the App Router with Node.js runtime.                                                                                                                  |
 | `nuxt`        | `server/routes/auth/[...seer].js`                      | Use Nitro and keep secrets in server configuration.                                                                                                       |
-| `fastapi`     | `authority.example.env` only                           | Follow the [FastAPI guide](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-fastapi&version=0.3.0) to configure storage and mount the routes. |
+| `fastapi`     | `authority.example.env` only                           | Follow the [FastAPI guide](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-fastapi&version=0.4.0) to configure storage and mount the routes. |
 
 JavaScript backends also receive `.env.seer.example`. Register the exact `<SEER_APP_URL>/auth/callback`. Supply `SEER_APP_URL`, `SEER_ISSUER`, `SEER_CLIENT_ID` and `SEER_CLIENT_SECRET` through the server environment. The CLI reads exported variables, never the example file. Use separate clients per environment and persistent storage in production.
 
@@ -76,7 +76,7 @@ For origins, use both versions from `get-policies`. Rotation uses the app versio
 
 ## MCP setup
 
-Use `npx -y @seeridia/authority-mcp@0.3.0`. Both the origin and token in the template are placeholders. Set `SEER_URL` to your own private HTTPS origin. CLI and stdio MCP writes default to preview.
+Use `npx -y @seeridia/authority-mcp@0.4.0`. Both the origin and token in the template are placeholders. Set `SEER_URL` to your own private HTTPS origin. CLI and stdio MCP writes default to preview.
 
 For private mTLS, configure `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` together in the local environment. Use `SEER_CA_FILE` for a custom server CA bundle. These variables hold local PEM file paths and require HTTPS. Keep paths and contents out of arguments and logs. Ordinary HTTPS with default trust needs none of these variables.
 
@@ -84,4 +84,4 @@ For private mTLS, configure `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` t
 
 中文 · 管理命令通过环境变量读取私网来源与令牌，写入默认预览。复杂参数使用 `--input -` 从标准输入读取 JSON，确认后才用 `--apply`。用 `mcp config` 输出占位模板，只合并同名服务，其他服务保持原样。
 
-用 `npx -y @seeridia/authority-mcp@0.3.0`。自托管私网入口默认使用双向 TLS，成对配置 `SEER_CLIENT_CERT_FILE`、`SEER_CLIENT_KEY_FILE`，使用私有服务端 CA 时另设 `SEER_CA_FILE`。三项均为本机 PEM 文件路径，只能用于 HTTPS，不要写入命令参数或日志。
+用 `npx -y @seeridia/authority-mcp@0.4.0`。自托管私网入口默认使用双向 TLS，成对配置 `SEER_CLIENT_CERT_FILE`、`SEER_CLIENT_KEY_FILE`，使用私有服务端 CA 时另设 `SEER_CA_FILE`。三项均为本机 PEM 文件路径，只能用于 HTTPS，不要写入命令参数或日志。

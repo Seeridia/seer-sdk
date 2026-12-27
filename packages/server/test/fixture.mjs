@@ -95,6 +95,7 @@ export function provider({ issuer: base } = {}) {
           )
         return Response.json({
           access_token: 'private-access-token',
+          scope: settings.grantedScope,
           id_token,
           token_type: 'Bearer',
           expires_in: 120,

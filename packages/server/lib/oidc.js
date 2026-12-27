@@ -35,20 +35,23 @@ async function discover(config) {
   return client
 }
 
-function profile(config, subject, info) {
+function profile(config, subject, info, granted) {
+  // Absent scope means the original request was granted. Never trust extra claims.
+  const scopes = granted === undefined ? config.scopes :
+    config.scopes.filter(scope => typeof granted === 'string' && granted.split(' ').includes(scope))
   const id = createHmac('sha256', config.publicIdSecret)
     .update(JSON.stringify([config.issuer, config.clientId, subject]))
     .digest('base64url')
   const text = (value) => (typeof value === 'string' ? value.trim() : '')
   const user = { id, displayName: 'SEER user' }
-  if (config.scopes.includes('profile')) {
+  if (scopes.includes('profile')) {
     const username = text(info.preferred_username)
     user.displayName = text(info.name) || username || user.displayName
     if (username) user.username = username
     if (text(info.picture) && URL.canParse(info.picture) && new URL(info.picture).protocol === 'https:')
       user.avatarUrl = info.picture
   }
-  if (config.scopes.includes('email') && info.email_verified === true && text(info.email))
+  if (scopes.includes('email') && info.email_verified === true && text(info.email))
     user.email = info.email
   return user
 }
@@ -117,7 +120,7 @@ export function provider(config) {
       const info = await oidc.fetchUserInfo(connection, tokens.access_token, claims.sub)
       if (info.sub !== claims.sub) throw denied()
       return {
-        identity: { issuer: config.issuer, subject: claims.sub, user: profile(config, claims.sub, info) },
+        identity: { issuer: config.issuer, subject: claims.sub, user: profile(config, claims.sub, info, tokens.scope) },
         idToken: tokens.id_token,
       }
     } catch (error) {

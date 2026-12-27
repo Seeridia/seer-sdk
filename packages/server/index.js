@@ -125,7 +125,9 @@ export function createAuth(options = {}) {
       }
       if (route === 'session') {
         const session = await getSession(request)
-        return json(session ? authenticated(session) : { status: 'anonymous' })
+        const response = json(session ? authenticated(session) : { status: 'anonymous' })
+        if (config.frameOrigin) response.headers.set('Seer-Frame-Origin', config.frameOrigin)
+        return response
       }
       const ctx = context(request)
       if (callbackRoute) return await callback(ctx, url, request)

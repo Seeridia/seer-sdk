@@ -1,6 +1,6 @@
 # @seeridia/authority-vue
 
-Public preview 0.2.0 · [Vue + FastAPI](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-fastapi&version=0.2.0) · [Vue + Express](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-express&version=0.2.0) · [登录按钮](https://authority-docs.seeridia.top/components/?frontend=vue&version=0.2.0)
+Public preview 0.3.0 · [Vue + FastAPI](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-fastapi&version=0.3.0) · [Vue + Express](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-express&version=0.3.0) · [登录按钮](https://authority-docs.seeridia.top/components/?frontend=vue&version=0.3.0)
 
 Use Vue 3.4+ with matching versions of `@seeridia/authority` and `@seeridia/authority-vue`. Register `SeerAuth` once for a shared client or custom route prefix. The default client uses the same-origin `/auth` routes.
 

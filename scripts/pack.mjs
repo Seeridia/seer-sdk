@@ -20,6 +20,8 @@ for (const name of (await readdir('packages')).sort()) {
     typeof x === 'string' ? [x] : Object.values(x),
   ))
     assert.ok(files.includes(path.slice(2)), pkg.name + ' missing ' + path)
+  for (const path of Object.values(pkg.bin ?? {}))
+    assert.ok(files.includes(path.replace(/^\.\//, '')), pkg.name + ' missing executable ' + path)
   assert.ok(!files.some((path) => /\.env|node_modules|\.pem|\.key|\.log|\.map$|^test\//.test(path)))
   const digest = createHash('sha256')
     .update(await readFile('dist/' + result.filename))

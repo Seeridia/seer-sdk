@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.0 · Private management (unreleased)
+
+- Add TypeScript and Python management clients and 35 local stdio MCP tools backed by the official MCP SDK.
+- Add CLI management commands and a placeholder-only MCP template. CLI and MCP changes default to preview.
+- Support private ingress mTLS from local PEM files, pin the MCP preview and validate success responses against the hosted and OSS contracts.
+- Check the OpenAPI operation IDs, methods, scopes and arguments. Verify the management clients from published-format archives using only synthetic data.
+- Delegate embedded WebAuthn retrieval to the exact HTTPS frame origin and disable credential creation in the frame.
+
 ## 0.2.0 · Embedded sign-in
 
 - Sign in without leaving the application in HTML, React, Vue, Svelte, Next.js and Nuxt. Register the parent origin and configure a dedicated HTTPS frame origin on the server.

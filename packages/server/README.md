@@ -1,13 +1,13 @@
 # @seeridia/authority-server
 
-SEER public preview 0.2.0 · Apache-2.0 · ESM on Node.js 24 or newer.
+SEER public preview 0.3.0 · Apache-2.0 · ESM on Node.js 24 or newer.
 
-[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.2.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.2.0) · [Access checks](https://authority-docs.seeridia.top/en/access/) · [排查登录问题](https://authority-docs.seeridia.top/troubleshooting/)
+[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.3.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.3.0) · [Access checks](https://authority-docs.seeridia.top/en/access/) · [排查登录问题](https://authority-docs.seeridia.top/troubleshooting/)
 
 Run the OIDC client and site sessions on the backend. The browser uses the [same-origin v1 protocol](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Client credentials, provider tokens, OIDC subject and admission IDs stay on the server.
 
 ```sh
-npm install @seeridia/authority-server@0.2.0 express@5 pg
+npm install @seeridia/authority-server@0.3.0 express@5 pg
 ```
 
 ```js
@@ -111,7 +111,7 @@ Starting a login switches accounts immediately. The built-in store revokes the o
 
 POST `/cancel` with the same `attempt` even if `/complete` is in flight. Cancellation returns 204 and can revoke that attempt's new session after the browser has processed Set-Cookie. An unrelated attempt leaves the current session intact. With host-owned sessions, a cancellation already sent with only the login cookie can race a committed response. A 409 `already_committed` means the host cookie was unavailable to revoke. Recheck `/session` after completion settles and retry `/cancel` with the same attempt and current cookies.
 
-POST `/logout` revokes the current site's session, clears cookies and cancels pending work. The central session and other applications remain independent. In the 0.2.0 public preview, SDK cookies are HttpOnly, SameSite=Lax, Path=/, host-only and Secure on HTTPS. Successful login rotates the session proof. Ordinary sessions have an absolute lifetime with no online provider revocation check.
+POST `/logout` revokes the current site's session, clears cookies and cancels pending work. The central session and other applications remain independent. In the 0.3.0 public preview, SDK cookies are HttpOnly, SameSite=Lax, Path=/, host-only and Secure on HTTPS. Successful login rotates the session proof. Ordinary sessions have an absolute lifetime with no online provider revocation check.
 
 ### Embedded sign-in
 
@@ -178,7 +178,7 @@ Persist the supplied `StoredSession` intact, including `clientId`, any `accessId
 
 ## Enhanced admission
 
-Install `@seeridia/authority-admission@0.2.0` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
+Install `@seeridia/authority-admission@0.3.0` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
 
 | Hook       | Extra input beyond `issuer`, `subject`, `clientId` | Result                                       |
 | ---------- | -------------------------------------------------- | -------------------------------------------- |

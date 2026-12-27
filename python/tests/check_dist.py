@@ -1,9 +1,11 @@
 """Build and install each distribution in its own clean uv environment."""
 
+import json
 import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -11,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    workspace = ROOT.parent / "package.json"
+    if workspace.is_file():
+        assert version == json.loads(workspace.read_text())["version"]
     with tempfile.TemporaryDirectory(prefix="seer-python-") as tmp:
         work = Path(tmp)
 
@@ -29,6 +35,8 @@ def main() -> None:
         with zipfile.ZipFile(wheel) as archive:
             files = archive.namelist()
             assert "seer_authority/py.typed" in files
+            assert "seer_authority/management.py" in files
+            assert "seer_authority/_management.json" in files
             assert any(path.endswith(".dist-info/licenses/LICENSE") for path in files)
             assert all(path.startswith(("seer_authority/", "seer_authority-")) for path in files)
 
@@ -40,8 +48,8 @@ def main() -> None:
             "-B",
             "-c",
             "from importlib.util import find_spec; from importlib.metadata import version; "
-            "from seer_authority import create_auth; "
-            "assert version('seer-authority') == '0.2.0'; assert find_spec('fastapi') is None",
+            "from seer_authority import create_auth, ManagementClient, ManagementError; "
+            f"assert version('seer-authority') == {version!r}; assert find_spec('fastapi') is None",
         )
         python = environment("fastapi")
         run(

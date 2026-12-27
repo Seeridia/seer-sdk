@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "seer-authority"
-version = "0.2.0"
-description = "Same-origin OIDC backend for SEER Authority with Starlette and FastAPI"
+version = "0.3.0"
+description = "SEER Authority management client and same-origin OIDC backend for Starlette and FastAPI"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

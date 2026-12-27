@@ -1,16 +1,29 @@
 import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { mkdtemp, readFile, writeFile, cp, rm } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { npmPackages } from './npm-packages.mjs'
 
 const cwd = await mkdtemp(join(tmpdir(), 'seer-consumer-'))
+// Temporary consumers are outside the workspace, so version-manager shims can select a different Node.
+const env = {
+  ...process.env,
+  PATH: [dirname(process.execPath), process.env.PATH].join(delimiter),
+  npm_config_audit: 'false',
+  npm_config_fund: 'false',
+}
+delete env.SEER_TOKEN
+delete env.SEER_URL
+delete env.SEER_CLIENT_CERT_FILE
+delete env.SEER_CLIENT_KEY_FILE
+delete env.SEER_CA_FILE
 const run = (cmd, args) =>
   execFileSync(cmd, args, {
     cwd,
     stdio: 'inherit',
-    env: { ...process.env, npm_config_audit: 'false', npm_config_fund: 'false' },
+    env,
   })
 try {
   const { devDependencies: deps, version, overrides } = JSON.parse(await readFile('package.json'))
@@ -30,7 +43,7 @@ try {
     assert.equal(meta.publishConfig.access, 'public')
     packages[meta.name] = 'file:' + path
   }
-  assert.equal(Object.keys(packages).length, 9)
+  assert.deepEqual(Object.keys(packages).sort(), npmPackages.map((name) => '@seeridia/' + name).sort())
   for (const k of ['embedded-postgres', 'prettier', '@playwright/test', 'esbuild']) delete deps[k]
   await writeFile(
     join(cwd, 'package.json'),
@@ -47,6 +60,10 @@ try {
   for (const pkg of Object.keys(packages)) {
     const p = JSON.parse(await readFile(join(cwd, 'node_modules', pkg, 'package.json')))
     assert.equal(p.name, pkg)
+    assert.equal(p.version, version)
+    for (const [dep, range] of Object.entries(p.dependencies ?? {})) {
+      if (dep.startsWith('@seeridia/')) assert.equal(range, version, pkg + ' depends on ' + dep)
+    }
   }
   await cp('tests/consumer.ts', join(cwd, 'consumer.ts'))
   run(join(cwd, 'node_modules/.bin/tsc'), [
@@ -65,11 +82,14 @@ try {
     '--input-type=module',
     '-e',
     `import assert from 'node:assert/strict'
- for (const suffix of ['', '-react','-vue','-server','-server/node','-server/hono','-server/fastify','-server/express','-admission','-next/client','-nuxt','-nuxt/server']) await import('@seeridia/authority'+suffix)
+ for (const suffix of ['', '-react','-vue','-server','-server/node','-server/hono','-server/fastify','-server/express','-admission','-management','-next/client','-nuxt','-nuxt/server']) await import('@seeridia/authority'+suffix)
  assert.equal((await import('@seeridia/authority')).createAuth().basePath,'/auth')`,
   ])
   run(join(cwd, 'node_modules/.bin/create-authority'), ['--help'])
-  console.log('PASS clean npm install, imports, TypeScript and CLI')
+  run(join(cwd, 'node_modules/.bin/authority-mcp'), ['--help'])
+  await cp('tests/management.test.mjs', join(cwd, 'management.test.mjs'))
+  run(process.execPath, ['--test', 'management.test.mjs'])
+  console.log('PASS clean npm install, imports, TypeScript, management CLI and stdio MCP')
   if (!process.argv.includes('--skip-build')) {
     for (const name of ['next', 'nuxt'])
       await cp('examples/' + name, join(cwd, 'examples', name), {

@@ -19,3 +19,5 @@ A same-origin BroadcastChannel named `seer.auth.<attempt>` may send only `{type:
 ## Same-page sign-in
 
 Serve the page and host endpoints on the same origin. Use `Referrer-Policy: same-origin` on the page initiating sign-in. A document-wide `no-referrer` policy can turn Origin into `null` on a form POST. Reject missing and opaque origins. Include both `'self'` and the exact HTTPS frame origin in the page's CSP `frame-src`. The parent cannot read credentials or tokens. A same-origin callback can signal `{type:"seer:ready",attempt}` to its parent. Match the sending window, origin and attempt, then check completion on the server. The signal grants no access.
+
+When a frame origin is configured, the Node and Python adapters return it as `Seer-Frame-Origin` on a successful same-origin session read. This public origin excludes paths, credentials and wildcards. The browser delegates `publickey-credentials-get` only to this exact HTTPS origin and sets `publickey-credentials-create 'none'` on the iframe. Missing or invalid origins disable delegation. Existing CSP, sandbox and parent Permissions Policy restrictions still apply.

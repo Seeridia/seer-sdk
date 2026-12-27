@@ -1,6 +1,6 @@
 {
   "name": "seer-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -13,10 +13,12 @@
   "scripts": {
     "test": "node --test tests/*.test.mjs packages/server/test/*.test.mjs",
     "pack": "node scripts/pack.mjs",
-    "verify": "npm test && npm run pack && node scripts/check-release.mjs",
+    "check:management": "node scripts/management-contract.mjs",
+    "verify": "npm run check:management && npm test && npm run pack && node scripts/check-release.mjs",
     "examples": "node scripts/frameworks.mjs"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "1.66.1",
     "@types/express": "^5.0.0",
     "@types/node": "24.19.5",

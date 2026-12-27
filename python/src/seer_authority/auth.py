@@ -168,9 +168,15 @@ class Auth:
                     if exc.code != "access_denied":
                         raise
                     session = None
-                if session is None:
-                    return private(JSONResponse({"status": "anonymous"}))
-                return private(JSONResponse({"status": "authenticated", "user": session["user"]}))
+                payload = (
+                    {"status": "anonymous"}
+                    if session is None
+                    else {"status": "authenticated", "user": session["user"]}
+                )
+                response = private(JSONResponse(payload))
+                if self.frame_origin:
+                    response.headers["Seer-Frame-Origin"] = self.frame_origin
+                return response
             params = await form(request, self.app_url, action)
             if action == "login":
                 return await self._login(request, params)

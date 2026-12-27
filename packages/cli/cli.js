@@ -6,28 +6,41 @@ import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { signInExample } from './frontend.js'
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    write: { type: 'boolean' },
-    framework: { type: 'string' },
-    frontend: { type: 'string' },
-    mode: { type: 'string' },
-    embedded: { type: 'boolean' },
-    offline: { type: 'boolean' },
-    dir: { type: 'string' },
-    help: { type: 'boolean' },
-  },
-})
+const isManagement = ['management', 'mcp'].includes(process.argv[2])
+const { values, positionals } = argumentsForCommand()
+function argumentsForCommand() {
+  try {
+    return parseArgs({
+      args: isManagement ? [] : process.argv.slice(2),
+      allowPositionals: true,
+      options: {
+        write: { type: 'boolean' },
+        framework: { type: 'string' },
+        frontend: { type: 'string' },
+        mode: { type: 'string' },
+        embedded: { type: 'boolean' },
+        offline: { type: 'boolean' },
+        dir: { type: 'string' },
+        help: { type: 'boolean' },
+      },
+    })
+  } catch {
+    // Avoid echoing an unrecognized option or its value in Node's default diagnostic.
+    console.error('Invalid arguments. Use --help.')
+    process.exit(1)
+  }
+}
 const root = resolve(values.dir ?? '.')
 const file = (suffix) => resolve(root, suffix)
 const usage = `create-authority init [--framework node|express|next|nuxt|fastapi] [--frontend html|react|vue|svelte] [--mode redirect|popup|embedded] [--write]
 create-authority doctor [--offline] [--embedded]
 create-authority demo [--dir path-to-authority]
+create-authority management <command> [--input -] [--preview | --apply]
+create-authority mcp [install | config]
 init previews backend files by default. --embedded selects --mode embedded.
 Embedded sign-in requires a dedicated HTTPS origin and an approved parent origin.`
 const mode = values.mode ?? (values.embedded ? 'embedded' : 'redirect')
-const preview = '0.2.0'
+const { version: preview } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url)))
 function project() {
   return existsSync(file('package.json')) ? JSON.parse(readFileSync(file('package.json'), 'utf8')) : {}
 }
@@ -248,7 +261,10 @@ function demo() {
 }
 try {
   const command = positionals[0]
-  if (values.help || !command) console.log(usage)
+  if (isManagement) {
+    const { management } = await import('./management.js')
+    await management(process.argv.slice(2))
+  } else if (values.help || !command) console.log(usage)
   else if (
     !['redirect', 'popup', 'embedded'].includes(mode) ||
     (values.embedded && mode !== 'embedded') ||

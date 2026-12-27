@@ -2,16 +2,53 @@
 
 [简体中文](https://github.com/Seeridia/seer-sdk/blob/main/python/README.zh-CN.md) · [FastAPI example](https://github.com/Seeridia/seer-sdk/tree/main/examples/fastapi) · [Browser protocol v1](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md)
 
-**0.2.0 public preview** · Python 3.11+ · Apache-2.0
+**0.3.0 public preview** · Python 3.11+ · Apache-2.0
 
 This package runs the OIDC authorization-code flow in your Starlette or FastAPI backend. The browser submits same-origin forms and gets an opaque session cookie. Secrets, codes, PKCE verifiers, token validation and authorization stay on the server.
 
+## Private management
+
+The async client works without FastAPI. Use a trusted server process on the private network. Set `SEER_URL` to the service origin, e.g. `https://authority.private.example`, and inject a dedicated `SEER_TOKEN` from local secret storage. Start with read-only access limited to the intended applications. Never log the token or provider response bodies.
+
+For the default self-hosted private ingress, set `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` together before creating `ManagementClient()`. Use local PEM files for the client certificate chain and matching key. Optional `SEER_CA_FILE` selects a server CA bundle, including for one-way HTTPS. Omit all three for ordinary HTTPS. TLS settings require HTTPS even on loopback. Certificate checks, hostname verification and the bearer token remain mandatory. Restart the client after replacing the files. Keep paths and file contents out of logs and arguments.
+
+Hosted `create_app` requires `name`, `application`, `redirect_uris` and the exact catalog `scopes`. OSS also allows `environment` on creation and `policy` on creation or update. Only OSS permits omitted scopes. The client never fills in missing scopes or retries with fewer fields. The hosted response value `purpose="homarr"` is read-only. Stored test expectations accept `allow`, `deny` and `verify`. Simulation and explanation can also return `unknown`.
+
+App-limited tokens with `sessions:read` or `sessions:revoke` can only manage sessions of selected apps. Global user sessions require an unrestricted app selection. Invalid success payloads raise `ManagementError` with code `invalid_response`.
+
+```python
+import asyncio
+from seer_authority import ManagementClient
+
+async def main():
+    api = ManagementClient()
+    identity = await api.get_identity()
+    permissions = await api.get_permissions()
+    page = await api.list_apps(limit=10)
+    if page["nextCursor"]:
+        page = await api.list_apps(limit=10, cursor=page["nextCursor"])
+    # Requires policies:read and policies:publish.
+    current = await api.get_policies()
+    preview = await api.publish_policies(
+        version=current["version"], test_version=current["testVersion"],
+        book=current["book"], preview=True,
+    )
+
+asyncio.run(main())
+```
+
+Use snake_case for the 35 [management operation IDs](https://authority-docs.seeridia.top/en/management/api/) and top-level arguments. Nested policy documents and responses keep their JSON field names. The SDK requires HTTPS outside loopback, appends `/api/management/v1` and refuses redirects. Writes request execution unless `preview=True`. A new UUID is generated for each write unless you supply `idempotency_key`. Use the user's version for membership and device session changes, and the test version for `update_tests`. A response with `state: "pending"` needs owner approval. Check `await api.get_operation(result["operationId"])` with the same token. There is no automatic retry. `ManagementError` exposes a safe code, status, request_id and retryable flag.
+
+For `update_app_origins("blog", origins=["https://blog.example"], version=9, test_version=2, preview=True)`, use both versions from `get_policies()`. The server checks registered callbacks and regression cases. `rotate_app_secret("blog", version=3, preview=True)` uses the application version. It requires `apps:rotate` and owner confirmation. After approval, `delivery: "pending"` means credentials are queued for separate delivery. No secret is returned.
+
+Use `await api.list_app_sessions("blog", limit=10)` to obtain the session reference and version. Preview a specific revocation with `await api.revoke_app_session("blog", row["id"], version=row["version"], preview=True)`.
+
 ## FastAPI quick start
 
-Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.2.0/) in a Python 3.11+ virtual environment.
+After publication, install the [preview from PyPI](https://pypi.org/project/seer-authority/0.3.0/) in a Python 3.11+ virtual environment.
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.2.0' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.3.0' uvicorn
 ```
 
 Plain `seer-authority` includes Starlette. Configure these settings in the server process.

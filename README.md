@@ -2,20 +2,20 @@
 
 [中文](README.zh-CN.md) · [Documentation](https://authority-docs.seeridia.top/en/) · [Identity provider](https://github.com/Seeridia/seer-authority-oss) · [Releases](https://github.com/Seeridia/seer-sdk/releases)
 
-**Public preview 0.2.0** supports redirect, popup and embedded sign-in through a central OpenID Connect provider. Your backend owns the site session and enforces access to each resource. Keep client secrets and provider tokens there. Only the identity provider collects credentials.
+**0.3.0 preview · source checkout** supports redirect, popup and embedded sign-in through a central OpenID Connect provider. Your backend owns the site session and enforces access to each resource. Keep client secrets and provider tokens there. Only the identity provider collects credentials.
 
-New in 0.2.0 · [Same-page sign-in](#same-page-sign-in), frontend generation in the [CLI](packages/cli) and [eight visual pairs](packages/browser#visuals).
+New in 0.3.0 · [Management API, CLI and local MCP](#private-management). Version 0.3.0 is prepared for release. Registry examples below apply after publication.
 
-[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.2.0) · [Sign-in components](https://authority-docs.seeridia.top/en/components/?version=0.2.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.2.0) · [Troubleshooting](https://authority-docs.seeridia.top/en/troubleshooting/)
+[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.3.0) · [Sign-in components](https://authority-docs.seeridia.top/en/components/?version=0.3.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.3.0) · [Troubleshooting](https://authority-docs.seeridia.top/en/troubleshooting/)
 
 ## Start with a running example
 
-For two disposable applications and a local issuer, follow the [Blog + Notes demo](https://authority-docs.seeridia.top/en/start/). For an existing app, follow the [React + Express guide](https://authority-docs.seeridia.top/en/quickstarts/?pair=react-express&version=0.2.0) or choose another pair. The guide lists which checks ran for that combination.
+For two disposable applications and a local issuer, follow the [Blog + Notes demo](https://authority-docs.seeridia.top/en/start/). For an existing app, follow the [React + Express guide](https://authority-docs.seeridia.top/en/quickstarts/?pair=react-express&version=0.3.0) or choose another pair. The guide lists which checks ran for that combination.
 
 Register separate development and production clients. Match the exact HTTPS callback, e.g. `https://blog.example.com/auth/callback`. Request `openid` and, only if needed, `profile` or `email`. Set `SEER_ISSUER` (including its path), `SEER_APP_URL` (site origin), `SEER_CLIENT_ID` and `SEER_CLIENT_SECRET` on the server. Keep the secret in server-side secret storage.
 
 ```sh
-npm install @seeridia/authority-server@0.2.0 express@5 pg
+npm install @seeridia/authority-server@0.3.0 express@5 pg
 ```
 
 ```js
@@ -52,6 +52,25 @@ Register the exact parent origin and callback. Configure the provider's dedicate
 
 Test allow, deny, cancel, account switching, logout and revocation separately in each environment. Check protected routes before and after each change. Blocking new sign-ins alone does not confirm termination of existing sessions.
 
+## Private management
+
+Use the workspace CLI or install it locally after publication with `npm install -D --save-exact @seeridia/create-authority@0.3.0`. On the private network, store a dedicated personal access token in the local secret store as `SEER_TOKEN`. Set `SEER_URL` to the trusted origin, e.g. `https://authority.private.example`. Start with the smallest read scopes. Keep these settings out of all browser bundles.
+
+```sh
+npx create-authority management get-identity
+npx create-authority management get-permissions
+npx create-authority management list-apps --limit 10
+npx create-authority mcp config
+```
+
+For the preview, start the local stdio server with `npx -y @seeridia/authority-mcp@0.3.0` after publication. The CLI prints placeholders for the origin and token. Replace them through the host's secure settings.
+
+**Self-hosted private ingress** requires mutual TLS by default. All four clients read the same local PEM file settings at startup. Set `SEER_CLIENT_CERT_FILE` (client certificate chain) and `SEER_CLIENT_KEY_FILE` (matching private key) together. Set `SEER_CA_FILE` only for a custom server CA bundle. It can also be used with one-way HTTPS. Leave all three unset for regular HTTPS with the default trust store. TLS settings require HTTPS even on loopback. They never disable hostname verification or replace the bearer token. Keep paths and PEMs out of logs, arguments and shared configuration.
+
+Hosted app creation requires the exact catalog scopes. Only OSS accepts `environment` on creation and `policy` on creation or update. The SDK submits the supplied fields once. See the [contract differences](packages/management#hosted-and-oss-contracts).
+
+The [TypeScript client](packages/management), [Python client](python#private-management), [CLI](packages/cli#private-management) and [stdio MCP server](packages/mcp) support all 35 management operations. The CLI and MCP default to preview for changes. Programmatic clients require an explicit preview flag for a dry run. Pending approvals need owner confirmation and a separate status check. See the [management quick start](https://authority-docs.seeridia.top/en/management/) and [API reference](https://authority-docs.seeridia.top/en/management/api/).
+
 ## Pick your integration
 
 | Surface                             | Package                                                                   | Example                                                                |
@@ -62,9 +81,11 @@ Test allow, deny, cancel, account switching, logout and revocation separately in
 | Next.js App Router, Nuxt and Nitro  | [Next](packages/next) · [Nuxt](packages/nuxt)                             | [Next](examples/next) · [Nuxt](examples/nuxt)                          |
 | Enhanced server admission           | [@seeridia/authority-admission](packages/admission)                       | [mTLS contract test](tests/admission.test.mjs)                         |
 | Python 3.11+, Starlette and FastAPI | [seer-authority](python)                                                  | [FastAPI](examples/fastapi)                                            |
-| Setup and diagnostics               | [@seeridia/create-authority](packages/cli)                                | [SDK guide](https://authority-docs.seeridia.top/en/sdk/?version=0.2.0) |
+| Setup and diagnostics               | [@seeridia/create-authority](packages/cli)                                | [SDK guide](https://authority-docs.seeridia.top/en/sdk/?version=0.3.0) |
+| Private API management              | [@seeridia/authority-management](packages/management)                      | [API, CLI and MCP tests](tests/management.test.mjs)                     |
+| Local stdio MCP                     | [@seeridia/authority-mcp](packages/mcp)                                    | [Client setup](packages/mcp#configure-a-client)                          |
 
-All nine packages are on npm. Pin `0.2.0` or use the preview tag `next`. You can also [install verified tarballs](docs/release.md). For Python use `pip install 'seer-authority[fastapi]==0.2.0'` or the release wheel. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
+For local testing, [install the verified archives](docs/release.md). The next preview contains 11 npm packages and the Python package. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
 
 ## Verify from source
 
@@ -76,7 +97,7 @@ npx --no-install playwright install chromium
 npm run verify
 python -m pip install './python[fastapi]' pytest pytest-asyncio uvicorn
 python -m pytest -c python/pyproject.toml python/tests examples/fastapi
-PYTHON=python node --test tests/interop/vue-fastapi.test.mjs
+PYTHON=python node --test tests/interop/vue-fastapi.test.mjs tests/management.test.mjs
 ```
 
 [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)

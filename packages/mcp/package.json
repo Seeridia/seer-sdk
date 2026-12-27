@@ -1,0 +1,30 @@
+{
+  "name": "@seeridia/authority-mcp",
+  "version": "0.3.0",
+  "description": "Official local stdio MCP server for the SEER Authority management API",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seeridia/seer-sdk.git",
+    "directory": "packages/mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "mcp.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "authority-mcp": "./mcp.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@seeridia/authority-management": "0.3.0"
+  }
+}

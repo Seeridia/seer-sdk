@@ -1,7 +1,7 @@
 {
   "name": "@seeridia/create-authority",
-  "version": "0.2.0",
-  "description": "Local demo launcher, project setup and safe diagnostics for SEER Authority",
+  "version": "0.3.0",
+  "description": "SEER Authority project setup, diagnostics, management and MCP configuration",
   "license": "Apache-2.0",
   "type": "module",
   "repository": {
@@ -16,6 +16,7 @@
   "files": [
     "cli.js",
     "frontend.js",
+    "management.js",
     "README.md",
     "LICENSE"
   ],
@@ -24,5 +25,8 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "dependencies": {
+    "@seeridia/authority-management": "0.3.0"
   }
 }

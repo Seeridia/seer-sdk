@@ -2,16 +2,51 @@
 
 [English](README.md) · [FastAPI 示例](../examples/fastapi/) · [浏览器协议 v1](../contracts/host.md)
 
-**0.2.0 公开预览版** · Python 3.11+ · Apache-2.0
+**0.3.0 公开预览版** · Python 3.11+ · Apache-2.0
 
 FastAPI 或 Starlette 在站点后端完成 OIDC 登录。浏览器只向同源接口提交表单，通过不透明 Cookie 维持会话。客户端密钥、PKCE 校验串、令牌验证和授权决策均由服务端管理。
 
+## 私网管理
+
+异步管理客户端无需安装 FastAPI。将 `SEER_URL` 设为私网管理来源，例如 `https://authority.private.example`，再通过本地密钥管理器注入专用的 `SEER_TOKEN`。首次使用只授予所需应用的读取权限，令牌和响应正文不要写入日志。
+
+自托管私网入口默认使用双向 TLS。在创建 `ManagementClient()` 前，同时设置 `SEER_CLIENT_CERT_FILE` 和 `SEER_CLIENT_KEY_FILE`，分别指向本机的 PEM 客户端证书链和对应私钥。可选的 `SEER_CA_FILE` 指向服务端 CA 信任包，也可在单向 HTTPS 下单独使用。普通 HTTPS 使用默认信任库时请取消这三项设置。配置任一项后，即使连接本机也必须使用 HTTPS。客户端会验证服务端证书和主机名，管理请求仍需要令牌。更换文件后重新创建客户端。不要在参数或日志中写入路径和文件内容。
+
+托管版 `create_app` 仅接受业务字段 `name`、`application`、`redirect_uris` 和与应用目录完全匹配的 `scopes`。OSS 可以省略 `scopes`，也支持创建时传 `environment` 和创建、更新时传 `policy`。SDK 不自动补 scopes，也不删参数重试。托管版读取结果中的 `purpose="homarr"` 不能作为写入策略。写入回归测试的 `expected` 仅允许 `allow`、`deny`、`verify`，模拟和解释仍可能返回 `unknown`。
+
+```python
+import asyncio
+from seer_authority import ManagementClient
+
+async def main():
+    api = ManagementClient()
+    identity = await api.get_identity()
+    permissions = await api.get_permissions()
+    page = await api.list_apps(limit=10)
+    if page["nextCursor"]:
+        page = await api.list_apps(limit=10, cursor=page["nextCursor"])
+
+asyncio.run(main())
+```
+
+[管理 API](https://authority-docs.seeridia.top/management/api/) 的 35 个操作均可用。方法名和顶层参数使用下划线命名，策略文档和响应保留原 JSON 字段。客户端自动追加 `/api/management/v1`，非本机地址必须使用 HTTPS，拒绝重定向。
+
+写操作默认申请执行，先传 `preview=True` 做预览。创建以外的变更必须带版本号，组成员和用户设备会话变更使用用户版本，`update_tests` 使用测试版本。每次写入自动生成 UUID，也可指定 `idempotency_key`。收到 `state: "pending"` 时由持有人在控制台确认，再用同一令牌调用 `await api.get_operation(result["operationId"])` 查询。失败不会自动重试，`ManagementError` 只提供错误码、状态码、请求标识和可重试标志。
+
+使用 `update_app_origins("blog", origins=["https://blog.example"], version=9, test_version=2, preview=True)` 更新嵌入来源，两个版本号都来自 `get_policies()`。服务端核对已登记的回调来源并执行回归校验。
+
+`rotate_app_secret("blog", version=3, preview=True)` 使用应用版本。轮换需要独立的 `apps:rotate` 权限，即使开启自动模式也需要本人确认。确认后的 `delivery: "pending"` 表示凭据已进入独立交付队列。创建应用也可能触发该队列，接口不会返回密钥。
+
+用 `await api.list_app_sessions("blog", limit=10)` 读取应用会话，再传入目标行的引用和版本号，例如 `await api.revoke_app_session("blog", row["id"], version=row["version"], preview=True)`。
+
+限定应用的令牌可通过 `sessions:read` 和 `sessions:revoke` 管理所选应用的会话。全局用户设备会话接口要求未限定应用的令牌。各操作按状态码校验成功响应，缺字段或类型错误会抛出 `ManagementError`，错误码为 `invalid_response`。
+
 ## 接入 FastAPI
 
-在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.2.0/)。
+发布后，在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.3.0/)。
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.2.0' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.3.0' uvicorn
 ```
 
 只使用 Starlette 可装基础包 `seer-authority`。在后端进程中配置下列变量。

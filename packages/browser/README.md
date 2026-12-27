@@ -2,9 +2,9 @@
 
 Same-origin session client. Use a SEER SDK server or an existing backend implementing [the host contract](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Never place OAuth credentials in the frontend.
 
-[JavaScript + Node.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=browser-node&version=0.2.0) · [Components](https://authority-docs.seeridia.top/en/components/?frontend=browser&version=0.2.0) · [会话 API](https://authority-docs.seeridia.top/reference/)
+[JavaScript + Node.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=browser-node&version=0.3.0) · [Components](https://authority-docs.seeridia.top/en/components/?frontend=browser&version=0.3.0) · [会话 API](https://authority-docs.seeridia.top/reference/)
 
-## Public preview 0.2.0
+## Public preview 0.3.0
 
 ```js
 import { mountSignIn, defineSignIn } from '@seeridia/authority'
@@ -79,3 +79,5 @@ Serve the installed `node_modules/@seeridia/authority/brand` directory as above 
 Choose the matching wide asset for a wide slot and preserve its aspect ratio. The gallery pairs each design with light and dark accent colors. Use empty alt text for decorative artwork.
 
 中文 · 安装包包含 A 至 H 八组主视觉。横版使用各自的 `-wide.svg`，保留独立构图，避免拉伸或裁切竖版。
+
+Embedded WebAuthn sign-in reads the exact HTTPS origin from the same-origin session response's `Seer-Frame-Origin` header. Custom hosts should supply the configured frame origin there. Without a valid origin, passkey retrieval is disabled in the iframe. The iframe never delegates credential creation. Preserve the parent page's existing sandbox, CSP and Permissions Policy restrictions.

@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority-svelte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SEER Authority sessions and login controls for svelte",
   "license": "Apache-2.0",
   "type": "module",
@@ -28,7 +28,7 @@
     }
   },
   "dependencies": {
-    "@seeridia/authority": "0.2.0"
+    "@seeridia/authority": "0.3.0"
   },
   "peerDependencies": {
     "svelte": "^5.0.0"

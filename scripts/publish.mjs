@@ -2,22 +2,13 @@ import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { npmPackages } from './npm-packages.mjs'
 
 const version = process.env.GITHUB_REF_NAME?.slice(1)
 assert.equal(process.env.GITHUB_REPOSITORY, 'Seeridia/seer-sdk')
 assert.match(version, /^\d+\.\d+\.\d+$/)
 const sums = (await readFile('dist/SHA256SUMS', 'utf8')).trim().split('\n')
-for (const name of [
-  'authority',
-  'authority-server',
-  'authority-admission',
-  'authority-react',
-  'authority-vue',
-  'authority-svelte',
-  'authority-next',
-  'authority-nuxt',
-  'create-authority',
-]) {
+for (const name of npmPackages) {
   const file = 'seeridia-' + name + '-' + version + '.tgz'
   const path = './dist/' + file
   const tar = await readFile(path)

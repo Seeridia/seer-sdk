@@ -183,6 +183,58 @@ for (const [ui, backend, embedded] of cases) {
   })
 }
 
+test('SSR embedded sign-in delegates WebAuthn get only to the exact HTTPS session origin', async (t) => {
+  const browser = await chromium.launch({
+    channel: existsSync(chromium.executablePath()) ? undefined : 'chrome',
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  const source = readFileSync(new URL(import.meta.resolve('@seeridia/authority')))
+  let header,
+    reads = 0
+  await page.route('**/*', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path === '/sdk.js') return route.fulfill({ contentType: 'text/javascript', body: source })
+    if (path === '/auth/session') {
+      reads++
+      return route.fulfill({
+        headers: header ? { 'Seer-Frame-Origin': header } : {},
+        json: { status: 'anonymous', frameOrigin: 'https://ignored.example' },
+      })
+    }
+    if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<main></main>' })
+    return route.fulfill({ status: 204 })
+  })
+  await page.goto('https://app.example/')
+  const trusted = 'https://auth.example:8443'
+  for (header of [
+    undefined,
+    '*',
+    'https://*.example',
+    'http://auth.example',
+    'https://app.example',
+    'https://auth.example/callback',
+    'https://user@auth.example',
+    'https://auth.example; publickey-credentials-create *',
+    'https://auth.example https://second.example',
+    trusted,
+  ]) {
+    const before = reads
+    const policy = await page.evaluate(async () => {
+      const { createAuth } = await import('/sdk.js')
+      const auth = createAuth({ initialSession: { status: 'anonymous' } })
+      auth.signIn({ mode: 'embedded', container: document.querySelector('main') })
+      await auth.getSession()
+      const allow = document.querySelector('iframe')?.allow
+      auth.dispose()
+      return allow
+    })
+    assert.equal(reads, before + 1)
+    const origin = header === trusted ? trusted : "'none'"
+    assert.equal(policy, `publickey-credentials-get ${origin}; publickey-credentials-create 'none'`)
+  }
+})
+
 // A redirect-only fixture never commits a cross-site document in the frame.
 // Use a loopback-only, ephemeral certificate and trust only its key in this browser.
 function loopbackTLS() {
@@ -341,6 +393,17 @@ async function crossSite(t, backend) {
   await login.click()
   const allow = page.frameLocator('iframe').getByRole('button', { name: 'Allow' })
   await allow.focus()
+  await expect(page.locator('iframe')).toHaveAttribute(
+    'allow',
+    `publickey-credentials-get ${frameOrigin}; publickey-credentials-create 'none'`,
+  )
+  assert.deepEqual(
+    await allow.evaluate(() => [
+      document.featurePolicy.allowsFeature('publickey-credentials-get'),
+      document.featurePolicy.allowsFeature('publickey-credentials-create'),
+    ]),
+    [true, false],
+  )
   await page.keyboard.press('Shift+Tab')
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Cancel' })).toBeFocused()
   await page.keyboard.press('Escape')

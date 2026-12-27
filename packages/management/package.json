@@ -1,0 +1,35 @@
+{
+  "name": "@seeridia/authority-management",
+  "version": "0.3.0",
+  "description": "TypeScript and Node.js client for the SEER Authority management API",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Seeridia/seer-sdk.git",
+    "directory": "packages/management"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "*.js",
+    "routes.json",
+    "*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

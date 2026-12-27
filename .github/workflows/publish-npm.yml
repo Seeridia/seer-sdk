@@ -83,11 +83,11 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Install all nine packages from the public registry
+      - name: Install all SDK packages from the public registry
         run: |
           set -euo pipefail
-          mapfile -t names < <(node -e "for (const name of require('node:fs').readdirSync('packages')) { const pkg = require('./packages/' + name + '/package.json'); console.log(pkg.name + '@' + pkg.version) }")
-          test "${#names[@]}" = 9
+          mapfile -t names < <(node --input-type=module -e "import { npmPackages } from './scripts/npm-packages.mjs'; for (const name of npmPackages) console.log('@seeridia/' + name + '@${GITHUB_REF_NAME#v}')")
+          test "${#names[@]}" -gt 0
           cd "$RUNNER_TEMP"
           mkdir consumer && cd consumer
           npm init -y >/dev/null
@@ -99,4 +99,7 @@ jobs:
           done
           npm ls --depth=0 "${names[@]}"
           node --input-type=module -e "import {createAuth} from '@seeridia/authority'; import {createPostgresStore} from '@seeridia/authority-server'; console.log(createAuth().basePath)"
+          node --input-type=module -e "import { managementOperations } from '@seeridia/authority-management'; if (!managementOperations.length) process.exit(1)"
           node_modules/.bin/create-authority --help
+          node_modules/.bin/create-authority mcp config
+          npx --offline -y "@seeridia/authority-mcp@${GITHUB_REF_NAME#v}" --help

@@ -10,6 +10,17 @@ const safePath = (path) =>
   !/[\\\u0000-\u001f\u007f]/.test(path) &&
   !/^\/(?:%2f|%5c)/i.test(path)
 
+// The iframe starts on about:blank and follows the host's login redirect.
+// Delegate only to the configured frame origin, never to the current document or a wildcard.
+function credentialOrigin(value) {
+  if (!/^https:\/\/[a-z0-9.\[\]:-]+$/.test(value)) return "'none'"
+  try {
+    const url = new URL(value)
+    if (url.origin === value && url.hostname !== location.hostname) return value
+  } catch {}
+  return "'none'"
+}
+
 function session(data) {
   if (data?.status === 'anonymous') return anonymous
   if (
@@ -96,7 +107,7 @@ export function createAuth(options = {}) {
       inflight.delete(controller)
     }
   }
-  let read
+  let read, frameOrigin
   function refresh() {
     if (read?.seq === sequence) return read.promise
     const promise = loadSession()
@@ -116,6 +127,7 @@ export function createAuth(options = {}) {
       if (!res.ok) throw Error('session_unavailable')
       const result = session(data)
       if (seq === sequence) {
+        frameOrigin = credentialOrigin(res.headers.get('Seer-Frame-Origin'))
         if (expected && (result.status !== 'authenticated' || result.user.id !== expected)) {
           set({ status: 'unavailable', user: null, phase: 'unconfirmed' })
         } else
@@ -227,6 +239,15 @@ export function createAuth(options = {}) {
     if (disposed || current || ['checking', 'cancelling', 'redirecting', 'signing-out'].includes(state.phase))
       return
     const opts = { ...options, ...config }
+    // Server-rendered initial sessions can skip the first browser session read.
+    if (opts.mode === 'embedded' && frameOrigin === undefined) {
+      const pending = refresh()
+      const seq = sequence
+      void pending.then(() => {
+        if (seq === sequence && frameOrigin !== undefined) signIn(config)
+      })
+      return
+    }
     const fields = payload(opts)
     const action = new URL(basePath + '/login', location.origin).href
     sequence++
@@ -244,7 +265,7 @@ export function createAuth(options = {}) {
         const id = window.crypto.randomUUID().replaceAll('-', '')
         frame.className = 'seer-frame'
         frame.title = zh ? '使用 SEER 登录' : 'Sign in with SEER'
-        frame.allow = 'publickey-credentials-get'
+        frame.allow = `publickey-credentials-get ${frameOrigin}; publickey-credentials-create 'none'`
         frame.width = '100%'
         frame.height = '560'
         if (opts.container) {

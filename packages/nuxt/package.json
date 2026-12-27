@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority-nuxt",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SEER Authority for Nuxt and Nitro",
   "license": "Apache-2.0",
   "type": "module",
@@ -34,8 +34,8 @@
     }
   },
   "dependencies": {
-    "@seeridia/authority-server": "0.2.0",
-    "@seeridia/authority-vue": "0.2.0",
+    "@seeridia/authority-server": "0.3.0",
+    "@seeridia/authority-vue": "0.3.0",
     "@nuxt/kit": "^4.0.0",
     "h3": "^1.15.4"
   },

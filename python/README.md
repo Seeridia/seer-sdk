@@ -45,7 +45,7 @@ Use `await api.list_app_sessions("blog", limit=10)` to obtain the session refere
 
 ## FastAPI quick start
 
-After publication, install the [preview from PyPI](https://pypi.org/project/seer-authority/0.3.0/) in a Python 3.11+ virtual environment.
+Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.3.0/) in a Python 3.11+ virtual environment.
 
 ```sh
 python -m pip install 'seer-authority[fastapi]==0.3.0' uvicorn

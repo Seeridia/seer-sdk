@@ -76,7 +76,7 @@ For origins, use both versions from `get-policies`. Rotation uses the app versio
 
 ## MCP setup
 
-Use `npx -y @seeridia/authority-mcp@0.3.0` after publication. Both the origin and token in the template are placeholders. Set `SEER_URL` to your own private HTTPS origin. CLI and stdio MCP writes default to preview.
+Use `npx -y @seeridia/authority-mcp@0.3.0`. Both the origin and token in the template are placeholders. Set `SEER_URL` to your own private HTTPS origin. CLI and stdio MCP writes default to preview.
 
 For private mTLS, configure `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` together in the local environment. Use `SEER_CA_FILE` for a custom server CA bundle. These variables hold local PEM file paths and require HTTPS. Keep paths and contents out of arguments and logs. Ordinary HTTPS with default trust needs none of these variables.
 
@@ -84,4 +84,4 @@ For private mTLS, configure `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` t
 
 中文 · 管理命令通过环境变量读取私网来源与令牌，写入默认预览。复杂参数使用 `--input -` 从标准输入读取 JSON，确认后才用 `--apply`。用 `mcp config` 输出占位模板，只合并同名服务，其他服务保持原样。
 
-预览版发布后用 `npx -y @seeridia/authority-mcp@0.3.0`。自托管私网入口默认使用双向 TLS，成对配置 `SEER_CLIENT_CERT_FILE`、`SEER_CLIENT_KEY_FILE`，使用私有服务端 CA 时另设 `SEER_CA_FILE`。三项均为本机 PEM 文件路径，只能用于 HTTPS，不要写入命令参数或日志。
+用 `npx -y @seeridia/authority-mcp@0.3.0`。自托管私网入口默认使用双向 TLS，成对配置 `SEER_CLIENT_CERT_FILE`、`SEER_CLIENT_KEY_FILE`，使用私有服务端 CA 时另设 `SEER_CA_FILE`。三项均为本机 PEM 文件路径，只能用于 HTTPS，不要写入命令参数或日志。

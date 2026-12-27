@@ -43,7 +43,7 @@ asyncio.run(main())
 
 ## 接入 FastAPI
 
-发布后，在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.3.0/)。
+在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.3.0/)。
 
 ```sh
 python -m pip install 'seer-authority[fastapi]==0.3.0' uvicorn

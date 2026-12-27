@@ -2,9 +2,9 @@
 
 [中文](README.zh-CN.md) · [Documentation](https://authority-docs.seeridia.top/en/) · [Identity provider](https://github.com/Seeridia/seer-authority-oss) · [Releases](https://github.com/Seeridia/seer-sdk/releases)
 
-**0.3.0 preview · source checkout** supports redirect, popup and embedded sign-in through a central OpenID Connect provider. Your backend owns the site session and enforces access to each resource. Keep client secrets and provider tokens there. Only the identity provider collects credentials.
+**SEER SDK 0.3.0** supports redirect, popup and embedded sign-in through a central OpenID Connect provider. Your backend owns the site session and enforces access to each resource. Keep client secrets and provider tokens there. Only the identity provider collects credentials.
 
-New in 0.3.0 · [Management API, CLI and local MCP](#private-management). Version 0.3.0 is prepared for release. Registry examples below apply after publication.
+New in 0.3.0 · [Management API, CLI and local MCP](#private-management). Install the preview from [npm](https://www.npmjs.com/package/@seeridia/authority/v/0.3.0) or [PyPI](https://pypi.org/project/seer-authority/0.3.0/). The npm preview uses the `next` tag. Pin `0.3.0` in automation.
 
 [Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.3.0) · [Sign-in components](https://authority-docs.seeridia.top/en/components/?version=0.3.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.3.0) · [Troubleshooting](https://authority-docs.seeridia.top/en/troubleshooting/)
 
@@ -54,7 +54,7 @@ Test allow, deny, cancel, account switching, logout and revocation separately in
 
 ## Private management
 
-Use the workspace CLI or install it locally after publication with `npm install -D --save-exact @seeridia/create-authority@0.3.0`. On the private network, store a dedicated personal access token in the local secret store as `SEER_TOKEN`. Set `SEER_URL` to the trusted origin, e.g. `https://authority.private.example`. Start with the smallest read scopes. Keep these settings out of all browser bundles.
+Install the CLI in your project with `npm install -D --save-exact @seeridia/create-authority@0.3.0`. On the private network, store a dedicated personal access token in the local secret store as `SEER_TOKEN`. Set `SEER_URL` to the trusted origin, e.g. `https://authority.private.example`. Start with the smallest read scopes. Keep these settings out of all browser bundles.
 
 ```sh
 npx create-authority management get-identity
@@ -63,7 +63,7 @@ npx create-authority management list-apps --limit 10
 npx create-authority mcp config
 ```
 
-For the preview, start the local stdio server with `npx -y @seeridia/authority-mcp@0.3.0` after publication. The CLI prints placeholders for the origin and token. Replace them through the host's secure settings.
+Start the [local MCP server](https://authority-docs.seeridia.top/en/management/mcp/) with `npx -y @seeridia/authority-mcp@0.3.0`. The CLI prints placeholders for the origin and token. Replace them through the host's secure settings.
 
 **Self-hosted private ingress** requires mutual TLS by default. All four clients read the same local PEM file settings at startup. Set `SEER_CLIENT_CERT_FILE` (client certificate chain) and `SEER_CLIENT_KEY_FILE` (matching private key) together. Set `SEER_CA_FILE` only for a custom server CA bundle. It can also be used with one-way HTTPS. Leave all three unset for regular HTTPS with the default trust store. TLS settings require HTTPS even on loopback. They never disable hostname verification or replace the bearer token. Keep paths and PEMs out of logs, arguments and shared configuration.
 
@@ -85,7 +85,7 @@ The [TypeScript client](packages/management), [Python client](python#private-man
 | Private API management              | [@seeridia/authority-management](packages/management)                      | [API, CLI and MCP tests](tests/management.test.mjs)                     |
 | Local stdio MCP                     | [@seeridia/authority-mcp](packages/mcp)                                    | [Client setup](packages/mcp#configure-a-client)                          |
 
-For local testing, [install the verified archives](docs/release.md). The next preview contains 11 npm packages and the Python package. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
+For local testing, [install the verified archives](docs/release.md). [Version 0.3.0](https://github.com/Seeridia/seer-sdk/releases/tag/v0.3.0) includes 11 npm packages and one Python distribution. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
 
 ## Verify from source
 

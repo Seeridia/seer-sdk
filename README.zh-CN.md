@@ -2,9 +2,9 @@
 
 [共用文档站](https://authority-docs.seeridia.top/) · [中心源码](https://github.com/Seeridia/seer-authority-oss) · [安装包](https://github.com/Seeridia/seer-sdk/releases) · [English](README.md)
 
-**0.3.0 预览版源码** 支持整页、弹窗和同页登录。可先运行 [Blog 与 Notes 本地演示](https://authority-docs.seeridia.top/start/)，再按[快速开始](https://authority-docs.seeridia.top/quickstarts/?version=0.3.0)选择前后端组合，查看对应示例和已验证范围。
+**SEER SDK 0.3.0** 支持整页、弹窗和同页登录。可先运行 [Blog 与 Notes 本地演示](https://authority-docs.seeridia.top/start/)，再按[快速开始](https://authority-docs.seeridia.top/quickstarts/?version=0.3.0)选择前后端组合，查看对应示例和已验证范围。
 
-本版新增[管理 API 与本地 MCP](#私网管理与-mcp)。本地验证请安装工作区或打包归档，版本发布后再使用对应的注册表安装命令。
+本版新增[管理 API 与本地 MCP](#私网管理与-mcp)。可从 [npm](https://www.npmjs.com/package/@seeridia/authority/v/0.3.0) 或 [PyPI](https://pypi.org/project/seer-authority/0.3.0/) 安装。npm 预览版使用 `next` 标签，自动化脚本建议固定为 `0.3.0`。
 
 [选择 SDK](https://authority-docs.seeridia.top/sdk/?version=0.3.0) · [登录按钮](https://authority-docs.seeridia.top/components/?version=0.3.0) · [会话 API](https://authority-docs.seeridia.top/reference/?version=0.3.0) · [排查问题](https://authority-docs.seeridia.top/troubleshooting/)
 
@@ -23,7 +23,7 @@
 
 ## 私网管理与 MCP
 
-使用工作区 CLI，或在发布后执行 `npm install -D --save-exact @seeridia/create-authority@0.3.0` 在项目中安装。连接私网后，为客户端单独创建个人访问令牌，优先使用限定应用的只读权限。将 `SEER_URL` 设为可信来源，例如 `https://authority.private.example`，通过本地密钥管理器注入 `SEER_TOKEN`。令牌仅交给本机受信任的进程，切勿写进浏览器、命令行参数、日志或项目文件。
+在项目中执行 `npm install -D --save-exact @seeridia/create-authority@0.3.0` 安装 CLI。连接私网后，为客户端单独创建个人访问令牌，优先使用限定应用的只读权限。将 `SEER_URL` 设为可信来源，例如 `https://authority.private.example`，通过本地密钥管理器注入 `SEER_TOKEN`。令牌仅交给本机受信任的进程，切勿写进浏览器、命令行参数、日志或项目文件。
 
 ```sh
 npx create-authority management get-identity
@@ -32,7 +32,7 @@ npx create-authority management list-apps --limit 10
 npx create-authority mcp config
 ```
 
-预览版发布后，用 `npx -y @seeridia/authority-mcp@0.3.0` 启动本机 stdio 服务。CLI 输出的来源和令牌均为占位符，请在客户端安全配置中填入私网来源并引用令牌。
+用 `npx -y @seeridia/authority-mcp@0.3.0` 启动[本机 MCP 服务](https://authority-docs.seeridia.top/management/mcp/)。CLI 输出的来源和令牌均为占位符，请在客户端安全配置中填入私网来源并引用令牌。
 
 **自托管私网入口默认要求双向 TLS。** 四端启动时都从本机环境读取 PEM 文件路径。成对设置 `SEER_CLIENT_CERT_FILE`（客户端证书链）和 `SEER_CLIENT_KEY_FILE`（对应私钥）。服务端使用私有 CA 时再设 `SEER_CA_FILE`，也可在单向 HTTPS 下单独设置。普通 HTTPS 使用默认信任库时三项均留空不设置。启用这些设置时，即使连接本机也必须使用 HTTPS。客户端始终验证服务端主机名，管理权限仍由令牌决定。路径和 PEM 内容都不要写进参数、日志或共享配置。
 

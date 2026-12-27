@@ -23,7 +23,7 @@ For hosts supporting `mcpServers`, merge only the `seer-authority` entry. This p
 }
 ```
 
-Replace the URL placeholder with your own private HTTPS origin. Use `npx -y @seeridia/authority-mcp@0.3.0` after publication because previews use the `next` tag. For a local checkout, run `npm ci --ignore-scripts` and set the command to the absolute path of `node_modules/.bin/authority-mcp` with an empty argument list. The CLI's `create-authority mcp config` prints placeholders only.
+Replace the URL placeholder with your own private HTTPS origin. Use `npx -y @seeridia/authority-mcp@0.3.0` to pin the preview. The `next` tag follows newer previews. For a local checkout, run `npm ci --ignore-scripts` and set the command to the absolute path of `node_modules/.bin/authority-mcp` with an empty argument list. The CLI's `create-authority mcp config` prints placeholders only.
 
 The self-hosted private ingress requires mutual TLS by default. Securely forward `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` together to the local stdio process. These are paths to a PEM client certificate chain and its matching private key. Optional `SEER_CA_FILE` selects a server CA bundle. It can also be used alone. For regular HTTPS with the default trust store, leave all three unset. Any TLS file requires HTTPS. Always supply the token. Never include paths, PEM data or credentials in tool arguments, chat, logs or the repository.
 

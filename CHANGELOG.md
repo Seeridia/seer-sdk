@@ -1,6 +1,6 @@
 # Changes
 
-## 0.3.0 · Private management (unreleased)
+## 0.3.0 · Private management
 
 - Add TypeScript and Python management clients and 35 local stdio MCP tools backed by the official MCP SDK.
 - Add CLI management commands and a placeholder-only MCP template. CLI and MCP changes default to preview.

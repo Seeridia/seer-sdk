@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/authority-next",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "SEER Authority for the Next.js App Router",
   "license": "Apache-2.0",
   "type": "module",
@@ -34,8 +34,8 @@
     }
   },
   "dependencies": {
-    "@seeridia/authority-react": "0.4.0",
-    "@seeridia/authority-server": "0.4.0",
+    "@seeridia/authority-react": "0.4.1",
+    "@seeridia/authority-server": "0.4.1",
     "server-only": "0.0.1"
   },
   "peerDependencies": {

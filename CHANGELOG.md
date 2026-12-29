@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.1 · Sign-in messages
+
+- Clarify the English and Chinese prompts for blocked popups, expired sign-in requests and unconfirmed sessions. Distinguish pending review from denied app access.
+- Make cancellation and app-only sign-out explicit in the browser, React, Vue and Svelte components. The sign-in flow, protocol and access rules are unchanged.
+
 ## 0.4.0 · Embedded sign-in and consent
 
 - Choose a full, compact or borderless layout and a light, dark or automatic theme for host controls.

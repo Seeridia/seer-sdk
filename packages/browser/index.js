@@ -279,7 +279,7 @@ export function createAuth(options = {}) {
           const close = document.createElement('button')
           close.type = 'button'
           close.className = 'seer-dismiss'
-          close.textContent = zh ? '取消' : 'Cancel'
+          close.textContent = zh ? '取消登录' : 'Cancel sign-in'
           close.onclick = () => void cancel()
           dialog.oncancel = (e) => {
             e.preventDefault()
@@ -419,12 +419,12 @@ export function loginLabel(state, locale = 'en') {
     cancelled: ['Sign-in cancelled', '已取消登录'],
     cancelling: ['Cancelling…', '正在取消…'],
     redirecting: ['Opening SEER…', '正在打开 SEER…'],
-    blocked: ['Open in this window', '在当前页面登录'],
-    expired: ['Sign-in expired. Try again.', '登录已过期，请重试'],
+    blocked: ['Continue in this window', '改在当前窗口登录'],
+    expired: ['This sign-in request expired. Try again.', '登录请求已过期，请重试。'],
     unavailable: ['Sign-in unavailable. Try again.', '登录暂时不可用，请重试'],
-    unconfirmed: ['Check your session again', '重新确认登录状态'],
-    denied: ['Access denied', '没有访问权限'],
-    review: ['Identity recorded, awaiting review', '身份已登记，等待审核'],
+    unconfirmed: ['Recheck sign-in status', '重新检查登录状态'],
+    denied: ['Access to this app was not granted.', '未获准访问此应用。'],
+    review: ['Identity recorded. App access is pending review.', '身份已登记，访问此应用还需审核。'],
     'signing-out': ['Signing out…', '正在退出…'],
     'signed-in': ['Signed in', '登录成功'],
   }
@@ -457,14 +457,14 @@ export function mountSignIn(host, opts = {}) {
     button.textContent = auth
       ? zh
         ? '退出此应用'
-        : 'Sign out'
+        : 'Sign out of this app'
       : (opts.label ?? loginLabel({ phase: 'idle' }, opts.locale))
     button.disabled = busy || waiting || state.status === 'loading'
     button.toggleAttribute('data-seer-plain', auth || state.phase === 'unconfirmed')
     if (state.phase === 'blocked' || state.phase === 'unconfirmed')
       button.textContent = loginLabel(state, opts.locale)
     secondary.hidden = !waiting
-    secondary.textContent = zh ? '取消' : 'Cancel'
+    secondary.textContent = zh ? '取消登录' : 'Cancel sign-in'
     status.textContent =
       state.phase === 'idle' || state.phase === 'signed-in'
         ? auth

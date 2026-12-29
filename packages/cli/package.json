@@ -1,6 +1,6 @@
 {
   "name": "@seeridia/create-authority",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "SEER Authority project setup, diagnostics, management and MCP configuration",
   "license": "Apache-2.0",
   "type": "module",
@@ -27,6 +27,6 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@seeridia/authority-management": "0.4.0"
+    "@seeridia/authority-management": "0.4.1"
   }
 }

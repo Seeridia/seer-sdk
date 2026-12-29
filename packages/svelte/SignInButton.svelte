@@ -21,7 +21,7 @@
  <button type="submit" class="seer-button"
    data-seer-plain={['waiting','unconfirmed'].includes(state.phase) ? '' : undefined}
    disabled={['checking','cancelling','redirecting','signing-out'].includes(state.phase)}>
-   {#if state.phase==='waiting'}{locale.startsWith('zh')?'取消':'Cancel'}
+   {#if state.phase==='waiting'}{locale.startsWith('zh')?'取消登录':'Cancel sign-in'}
    {:else if children}{@render children()}
    {:else}{loginLabel(['blocked','unconfirmed'].includes(state.phase)?state:{phase:'idle'},locale)}{/if}
  </button>

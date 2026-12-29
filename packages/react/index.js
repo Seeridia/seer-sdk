@@ -86,8 +86,8 @@ export function SignInButton({
       },
       waiting
         ? zh
-          ? '取消'
-          : 'Cancel'
+          ? '取消登录'
+          : 'Cancel sign-in'
         : (children ??
             loginLabel(['blocked', 'unconfirmed'].includes(state.phase) ? state : { phase: 'idle' }, locale)),
     ),
@@ -118,7 +118,7 @@ export function UserMenu({ children, locale }) {
     h(
       'button',
       { type: 'button', className: 'seer-button seer-secondary', onClick: () => auth.signOut() },
-      locale?.startsWith('zh') ? '退出此应用' : 'Sign out',
+      locale?.startsWith('zh') ? '退出此应用' : 'Sign out of this app',
     ),
   )
 }

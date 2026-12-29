@@ -2,20 +2,20 @@
 
 [中文](README.zh-CN.md) · [Documentation](https://authority-docs.seeridia.top/en/) · [Identity provider](https://github.com/Seeridia/seer-authority-oss) · [Releases](https://github.com/Seeridia/seer-sdk/releases)
 
-**SEER SDK 0.4.0** supports redirect, popup and embedded sign-in through a central OpenID Connect provider. Your backend owns the site session and enforces access to each resource. Keep client secrets and provider tokens there. Only the identity provider collects credentials.
+**SEER SDK 0.4.1** supports redirect, popup and embedded sign-in through a central OpenID Connect provider. Your backend owns the site session and enforces access to each resource. Keep client secrets and provider tokens there. Only the identity provider collects credentials.
 
-New in 0.4.0 · Sign-in layouts and themes. [Management API, CLI and local MCP](#private-management). Install the preview from [npm](https://www.npmjs.com/package/@seeridia/authority/v/0.4.0) or [PyPI](https://pypi.org/project/seer-authority/0.4.0/). The npm preview uses the `next` tag. Pin `0.4.0` in automation.
+Version 0.4.1 clarifies when to retry sign-in, when access is pending review and which app you’re signing out of. [Management API, CLI and local MCP](#private-management). Install the preview from [npm](https://www.npmjs.com/package/@seeridia/authority/v/0.4.1) or [PyPI](https://pypi.org/project/seer-authority/0.4.1/). The npm preview uses the `next` tag. Pin `0.4.1` in automation.
 
-[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.4.0) · [Sign-in components](https://authority-docs.seeridia.top/en/components/?version=0.4.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.4.0) · [Troubleshooting](https://authority-docs.seeridia.top/en/troubleshooting/)
+[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.4.1) · [Sign-in components](https://authority-docs.seeridia.top/en/components/?version=0.4.1) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.4.1) · [Troubleshooting](https://authority-docs.seeridia.top/en/troubleshooting/)
 
 ## Start with a running example
 
-For two disposable applications and a local issuer, follow the [Blog + Notes demo](https://authority-docs.seeridia.top/en/start/). For an existing app, follow the [React + Express guide](https://authority-docs.seeridia.top/en/quickstarts/?pair=react-express&version=0.4.0) or choose another pair. The guide lists which checks ran for that combination.
+For two disposable applications and a local issuer, follow the [Blog + Notes demo](https://authority-docs.seeridia.top/en/start/). For an existing app, follow the [React + Express guide](https://authority-docs.seeridia.top/en/quickstarts/?pair=react-express&version=0.4.1) or choose another pair. The guide lists which checks ran for that combination.
 
 Register separate development and production clients. Match the exact HTTPS callback, e.g. `https://blog.example.com/auth/callback`. Request `openid` and, only if needed, `profile` or `email`. Set `SEER_ISSUER` (including its path), `SEER_APP_URL` (site origin), `SEER_CLIENT_ID` and `SEER_CLIENT_SECRET` on the server. Keep the secret in server-side secret storage.
 
 ```sh
-npm install @seeridia/authority-server@0.4.0 express@5 pg
+npm install @seeridia/authority-server@0.4.1 express@5 pg
 ```
 
 ```js
@@ -54,7 +54,7 @@ Test allow, deny, cancel, account switching, logout and revocation separately in
 
 ## Private management
 
-Install the CLI in your project with `npm install -D --save-exact @seeridia/create-authority@0.4.0`. On the private network, store a dedicated personal access token in the local secret store as `SEER_TOKEN`. Set `SEER_URL` to the trusted origin, e.g. `https://authority.private.example`. Start with the smallest read scopes. Keep these settings out of all browser bundles.
+Install the CLI in your project with `npm install -D --save-exact @seeridia/create-authority@0.4.1`. On the private network, store a dedicated personal access token in the local secret store as `SEER_TOKEN`. Set `SEER_URL` to the trusted origin, e.g. `https://authority.private.example`. Start with the smallest read scopes. Keep these settings out of all browser bundles.
 
 ```sh
 npx create-authority management get-identity
@@ -63,7 +63,7 @@ npx create-authority management list-apps --limit 10
 npx create-authority mcp config
 ```
 
-Start the [local MCP server](https://authority-docs.seeridia.top/en/management/mcp/) with `npx -y @seeridia/authority-mcp@0.4.0`. The CLI prints placeholders for the origin and token. Replace them through the host's secure settings.
+Start the [local MCP server](https://authority-docs.seeridia.top/en/management/mcp/) with `npx -y @seeridia/authority-mcp@0.4.1`. The CLI prints placeholders for the origin and token. Replace them through the host's secure settings.
 
 **Self-hosted private ingress** requires mutual TLS by default. All four clients read the same local PEM file settings at startup. Set `SEER_CLIENT_CERT_FILE` (client certificate chain) and `SEER_CLIENT_KEY_FILE` (matching private key) together. Set `SEER_CA_FILE` only for a custom server CA bundle. It can also be used with one-way HTTPS. Leave all three unset for regular HTTPS with the default trust store. TLS settings require HTTPS even on loopback. They never disable hostname verification or replace the bearer token. Keep paths and PEMs out of logs, arguments and shared configuration.
 
@@ -81,11 +81,11 @@ The [TypeScript client](packages/management), [Python client](python#private-man
 | Next.js App Router, Nuxt and Nitro  | [Next](packages/next) · [Nuxt](packages/nuxt)                             | [Next](examples/next) · [Nuxt](examples/nuxt)                          |
 | Enhanced server admission           | [@seeridia/authority-admission](packages/admission)                       | [mTLS contract test](tests/admission.test.mjs)                         |
 | Python 3.11+, Starlette and FastAPI | [seer-authority](python)                                                  | [FastAPI](examples/fastapi)                                            |
-| Setup and diagnostics               | [@seeridia/create-authority](packages/cli)                                | [SDK guide](https://authority-docs.seeridia.top/en/sdk/?version=0.4.0) |
+| Setup and diagnostics               | [@seeridia/create-authority](packages/cli)                                | [SDK guide](https://authority-docs.seeridia.top/en/sdk/?version=0.4.1) |
 | Private API management              | [@seeridia/authority-management](packages/management)                      | [API, CLI and MCP tests](tests/management.test.mjs)                     |
 | Local stdio MCP                     | [@seeridia/authority-mcp](packages/mcp)                                    | [Client setup](packages/mcp#configure-a-client)                          |
 
-For local testing, [install the verified archives](docs/release.md). [Version 0.4.0](https://github.com/Seeridia/seer-sdk/releases/tag/v0.4.0) includes 11 npm packages and one Python distribution. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
+For local testing, [install the verified archives](docs/release.md). [Version 0.4.1](https://github.com/Seeridia/seer-sdk/releases/tag/v0.4.1) includes 11 npm packages and one Python distribution. The official public preview uses [host protocol v1](contracts/host.md), [architecture decisions](docs/decisions.md) and [these support boundaries](CHANGELOG.md). No certification is claimed.
 
 ## Verify from source
 

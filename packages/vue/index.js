@@ -67,8 +67,8 @@ export const SignInButton = {
             },
             s.value.phase === 'waiting'
               ? p.locale?.startsWith('zh')
-                ? '取消'
-                : 'Cancel'
+                ? '取消登录'
+                : 'Cancel sign-in'
               : (slots.default?.() ??
                   loginLabel(
                     ['blocked', 'unconfirmed'].includes(s.value.phase) ? s.value : { phase: 'idle' },
@@ -107,7 +107,7 @@ export const UserMenu = {
             h(
               'button',
               { type: 'button', class: 'seer-button seer-secondary', onClick: () => auth.signOut() },
-              p.locale?.startsWith('zh') ? '退出此应用' : 'Sign out',
+              p.locale?.startsWith('zh') ? '退出此应用' : 'Sign out of this app',
             ),
           ])
         : null

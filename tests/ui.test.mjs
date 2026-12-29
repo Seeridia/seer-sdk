@@ -117,7 +117,7 @@ for (const [ui, backend, embedded] of cases) {
     await page.goto(appUrl)
     const status = () => page.evaluate(async () => (await fetch('/api')).status)
     const login = page.getByRole('button', { name: 'Sign in with SEER' })
-    const logout = page.getByRole('button', { name: 'Sign out' })
+    const logout = page.getByRole('button', { name: 'Sign out of this app', exact: true })
     await page.getByLabel('Draft').fill('A post')
     assert.equal(await status(), 401)
     const mask = (button) => button.evaluate((el) => getComputedStyle(el, '::before').maskImage)
@@ -140,7 +140,7 @@ for (const [ui, backend, embedded] of cases) {
       )
       assert.equal(await status(), 401)
       if (ui === 'vue') await page.keyboard.press('Escape')
-      else await dialog.getByRole('button', { name: 'Cancel' }).click()
+      else await dialog.getByRole('button', { name: 'Cancel sign-in', exact: true }).click()
       await expect(dialog).toHaveCount(0)
       // The trigger remains disabled while cancellation is in flight.
       await expect(login).toBeDisabled()
@@ -153,7 +153,7 @@ for (const [ui, backend, embedded] of cases) {
       assert.equal(await status(), 401)
       await login.press('Enter')
       await dialog.waitFor()
-    } else assert.equal(await mask(page.getByRole('button', { name: 'Cancel' })), 'none')
+    } else assert.equal(await mask(page.getByRole('button', { name: 'Cancel sign-in', exact: true })), 'none')
     authorize.resolve()
     await logout.waitFor()
     assert.equal(await mask(logout), 'none')
@@ -405,7 +405,7 @@ async function crossSite(t, backend) {
     [true, false],
   )
   await page.keyboard.press('Shift+Tab')
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Cancel sign-in', exact: true })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('status')).toHaveText('Sign-in cancelled')
   await expect(login).toBeFocused()
@@ -423,9 +423,9 @@ async function crossSite(t, backend) {
   assert.equal(first.headers()['x-frame-options'], 'SAMEORIGIN')
   assert.equal(await first.headerValue('set-cookie'), null)
   await expect(page.getByRole('status')).toHaveText('Checking session…')
-  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Sign out of this app', exact: true })).toHaveCount(0)
   holdSession.resolve()
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Sign out of this app', exact: true })).toBeVisible()
   assert.deepEqual(callbacks, [
     { site: 'cross-site', dest: 'iframe', binding: false },
     { site: 'same-origin', dest: 'iframe', binding: true },
@@ -438,14 +438,14 @@ async function crossSite(t, backend) {
   assert.equal(await page.evaluate(() => scrollY), scroll)
   assert.equal(await draft.inputValue(), 'A post')
   if (backend === 'Node') assert.equal(idp.calls.token, 1)
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Sign out of this app', exact: true }).click()
   await expect(login).toBeEnabled()
   assert.equal(await session(), 'anonymous')
 
   // SEER returns the standard access_denied for cancellation inside the frame.
   await login.click()
   await page.frameLocator('iframe').getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('status')).toHaveText('Access denied')
+  await expect(page.getByRole('status')).toHaveText('Access to this app was not granted.')
   await expect(login).toBeFocused()
   assert.equal(await session(), 'anonymous')
 
@@ -458,7 +458,7 @@ async function crossSite(t, backend) {
   await page.clock.fastForward(175000)
   await poll
   await page.clock.fastForward(5001)
-  await expect(page.getByRole('status')).toHaveText('Sign-in expired. Try again.')
+  await expect(page.getByRole('status')).toHaveText('This sign-in request expired. Try again.')
   await expect(login).toBeFocused()
   const late = page.waitForResponse(appUrl + '/auth/complete')
   holdCompletion.resolve()

@@ -1,6 +1,6 @@
 # @seeridia/authority-admission
 
-Public preview 0.4.0 · [App access](https://authority-docs.seeridia.top/en/access/) · [SDK guide](https://authority-docs.seeridia.top/en/sdk/?version=0.4.0) · [应用访问](https://authority-docs.seeridia.top/access/)
+Public preview 0.4.1 · [App access](https://authority-docs.seeridia.top/en/access/) · [SDK guide](https://authority-docs.seeridia.top/en/sdk/?version=0.4.1) · [应用访问](https://authority-docs.seeridia.top/access/)
 
 Optional server-only mTLS adapter for applications with a registered service identity and the SEER enhanced admission policy. Use Node.js 24+ and the matching server SDK.
 

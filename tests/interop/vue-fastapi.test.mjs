@@ -64,7 +64,7 @@ async function retryPickup(page, attempt) {
 }
 
 async function signedIn(page) {
-  await expect(button(page, 'Sign out')).toBeVisible()
+  await expect(button(page, 'Sign out of this app')).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Test User')
   const session = await get(page, '/auth/session', 200)
   assert.equal(session.status, 'authenticated')
@@ -111,7 +111,7 @@ test('Vue redirect signs in a GitHub user without email and logs out of FastAPI'
   await button(page, 'Allow').click()
   await expect(page).toHaveURL(origin + '/vue?mode=redirect#profile')
   await signedIn(page)
-  await Promise.all([response(page, '/auth/logout', 204), button(page, 'Sign out').click()])
+  await Promise.all([response(page, '/auth/logout', 204), button(page, 'Sign out of this app').click()])
   await expect(button(page, 'Sign in with SEER')).toBeVisible()
   await anonymous(page)
 })
@@ -144,14 +144,14 @@ test('issuer denial reaches Vue as access_denied and leaves the API protected', 
     button(popup, 'Deny').click(),
   ])
   assert.deepEqual(await denied.json(), { error: 'access_denied' })
-  await expect(page.getByRole('status')).toHaveText('Access denied')
+  await expect(page.getByRole('status')).toHaveText('Access to this app was not granted.')
   await anonymous(page)
 })
 
 test('Vue cancellation invalidates even a late successful authorization', async (t) => {
   const { page, popup, attempt } = await popupLogin(t)
   const authorization = popup.url()
-  await Promise.all([response(page, '/auth/cancel', 204), button(page, 'Cancel').click()])
+  await Promise.all([response(page, '/auth/cancel', 204), button(page, 'Cancel sign-in').click()])
   await expect(page.getByRole('status')).toHaveText('Sign-in cancelled')
   assert.deepEqual(await retryPickup(page, attempt), [409, { error: 'cancelled' }])
 

@@ -46,8 +46,6 @@ function project(spec) {
   assert.deepEqual(spec.servers, [{ url: '/api/management/v1' }])
   assert.equal(spec.components.securitySchemes.personalToken.scheme, 'bearer')
   assert.deepEqual(spec.security, [{ personalToken: [] }])
-  const application = spec.paths['/apps'].post.requestBody.content['application/json'].schema
-  const hosted = !!application.properties.application.enum
   const routes = {}
   for (const [path, methods] of Object.entries(spec.paths)) {
     assert.match(path, /^\/(?:[a-z-]+|\{\w+\})(?:\/(?:[a-z-]+|\{\w+\}))*$/)
@@ -71,9 +69,9 @@ function project(spec) {
       if (name === 'createApp' || name === 'updateApp') {
         assert.equal(schema.additionalProperties, false)
         assert.equal(schema.properties.redirectUris.minItems, 1)
-        assert.equal(schema.properties.redirectUris.maxItems, hosted ? 8 : 1)
+        assert.equal(schema.properties.redirectUris.maxItems, 1)
         assert.deepEqual(schema.properties.scopes.items.enum, ['openid', 'profile', 'email', 'groups'])
-        if (!hosted) assert.deepEqual(schema.properties.policy.properties.purpose.enum, ['reader', 'admin'])
+        assert.deepEqual(schema.properties.policy.properties.purpose.enum, ['reader', 'admin'])
       }
       if (name === 'updateTests')
         assert.deepEqual(schema.properties.tests.items.properties.expected.enum, ['allow', 'deny', 'verify'])
@@ -96,42 +94,21 @@ function project(spec) {
       }
     }
   }
-  return { hosted, routes }
-}
-
-function forEdition(routes, hosted) {
-  return Object.fromEntries(
-    Object.entries(routes).map(([name, { hosted: overrides, ...route }]) => [
-      name,
-      hosted ? { ...route, ...overrides } : route,
-    ]),
-  )
+  return routes
 }
 
 const args = process.argv.slice(2)
-const sources = []
-for (const file of args.filter((arg) => arg !== '--write')) {
-  sources.push(project(JSON.parse(await readFile(file, 'utf8'))))
-}
-if (args.includes('--write')) {
-  const oss = sources.find((entry) => !entry.hosted)?.routes
-  const hosted = sources.find((entry) => entry.hosted)?.routes
-  assert.ok(oss && hosted, 'Supply both hosted and OSS OpenAPI files to regenerate')
-  const merged = structuredClone(oss)
-  for (const name of ['createApp', 'updateApp']) {
-    const { required, optional } = hosted[name]
-    merged[name].hosted = { required, optional }
-  }
-  merged.getApp.hosted = { responses: hosted.getApp.responses }
-  assert.deepEqual(forEdition(merged, true), hosted)
-  const rows = Object.entries(merged).map(([name, route]) => '  "' + name + '": ' + JSON.stringify(route))
-  const json = '{\n' + rows.join(',\n') + '\n}\n'
-  for (const target of [snapshot, python]) await writeFile(target, json)
-}
+const files = args.filter((arg) => arg !== '--write')
+const write = args.includes('--write')
+assert.ok(
+  files.length <= 1 && (!write || files.length === 1),
+  'Use one public Authority OpenAPI file for comparison or --write',
+)
+const source = files.length ? project(JSON.parse(await readFile(files[0], 'utf8'))) : undefined
 const json = await readFile(snapshot, 'utf8')
-assert.equal(await readFile(python, 'utf8'), json, 'Python and TypeScript contract snapshots differ')
-const routes = JSON.parse(json)
-for (const source of sources) assert.deepEqual(forEdition(routes, source.hosted), source.routes)
+if (!write) assert.equal(await readFile(python, 'utf8'), json, 'Python and TypeScript contract snapshots differ')
+const routes = write ? source : JSON.parse(json)
+if (source && !write) assert.deepEqual(routes, source)
 const { operations } = await import('../packages/management/operations.js')
 assert.deepEqual(Object.keys(operations).sort(), Object.keys(routes).sort())
 for (const [name, route] of Object.entries(routes)) {
@@ -144,16 +121,20 @@ for (const [name, route] of Object.entries(routes)) {
   assert.deepEqual((schema.required ?? []).sort(), route.required, name)
   assert.deepEqual(Object.keys(schema.properties).sort(), [...route.required, ...route.optional].sort(), name)
   if (name === 'createApp' || name === 'updateApp') {
-    const hosted = route.hosted
-    const required = name === 'createApp' ? [...route.required, 'scopes'] : route.required
-    assert.deepEqual(hosted.required, required.sort(), name)
-    assert.deepEqual(
-      hosted.optional,
-      route.optional.filter((k) => !['environment', 'policy', ...required].includes(k)),
-      name,
-    )
+    assert.equal(schema.properties.redirectUris.minItems, 1, name)
+    assert.equal(schema.properties.redirectUris.maxItems, 1, name)
   }
   assert.ok(route.responses['200'], name)
+  if (name === 'getApp') {
+    const details = route.responses['200']
+    assert.ok(details.required.includes('environment'), name)
+    assert.deepEqual(details.properties.purpose.enum, ['reader', 'admin'], name)
+  }
+}
+if (write) {
+  const rows = Object.entries(routes).map(([name, route]) => '  "' + name + '": ' + JSON.stringify(route))
+  const data = '{\n' + rows.join(',\n') + '\n}\n'
+  for (const target of [snapshot, python]) await writeFile(target, data)
 }
 console.log(
   'Verified ' + Object.keys(routes).length + ' management operations, scopes, inputs and response contracts.',

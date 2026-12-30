@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.0 · Unified management API
+
+- Upgrade Authority to v0.2.0 before updating the management clients, CLI or MCP. Keep 0.4.1 pinned for older management servers.
+- Use the same application schema in TypeScript and Python. Applications have an environment and one exact callback. Replace the old hosted input types with AppInput.
+- The browser login and session APIs are unchanged. The demo points to the renamed Authority repository.
+
 ## 0.4.1 · Sign-in messages
 
 - Clarify the English and Chinese prompts for blocked popups, expired sign-in requests and unconfirmed sessions. Distinguish pending review from denied app access.

@@ -2,17 +2,19 @@
 
 [简体中文](https://github.com/Seeridia/seer-sdk/blob/main/python/README.zh-CN.md) · [FastAPI example](https://github.com/Seeridia/seer-sdk/tree/main/examples/fastapi) · [Browser protocol v1](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md)
 
-**0.4.1 public preview** · Python 3.11+ · Apache-2.0
+**0.5.0 public preview** · Python 3.11+ · Apache-2.0
 
 This package runs the OIDC authorization-code flow in your Starlette or FastAPI backend. The browser submits same-origin forms and gets an opaque session cookie. Secrets, codes, PKCE verifiers, token validation and authorization stay on the server.
 
 ## Private management
 
+**Management API compatibility.** The new management clients target SEER Authority v0.2.0 or later. If you use the legacy hosted management API, keep your existing SDK, CLI and MCP versions pinned until the server is upgraded. This change does not affect browser or backend sign-in calls.
+
 The async client works without FastAPI. Use a trusted server process on the private network. Set `SEER_URL` to the service origin, e.g. `https://authority.private.example`, and inject a dedicated `SEER_TOKEN` from local secret storage. Start with read-only access limited to the intended applications. Never log the token or provider response bodies.
 
 For the default self-hosted private ingress, set `SEER_CLIENT_CERT_FILE` and `SEER_CLIENT_KEY_FILE` together before creating `ManagementClient()`. Use local PEM files for the client certificate chain and matching key. Optional `SEER_CA_FILE` selects a server CA bundle, including for one-way HTTPS. Omit all three for ordinary HTTPS. TLS settings require HTTPS even on loopback. Certificate checks, hostname verification and the bearer token remain mandatory. Restart the client after replacing the files. Keep paths and file contents out of logs and arguments.
 
-Hosted `create_app` requires `name`, `application`, `redirect_uris` and the exact catalog `scopes`. OSS also allows `environment` on creation and `policy` on creation or update. Only OSS permits omitted scopes. The client never fills in missing scopes or retries with fewer fields. The hosted response value `purpose="homarr"` is read-only. Stored test expectations accept `allow`, `deny` and `verify`. Simulation and explanation can also return `unknown`.
+`create_app` requires `name`, `application` and exactly one HTTPS callback in `redirect_uris`. The fields `environment`, `scopes` and `policy` are optional. `update_app` also accepts `policy`. The client never supplies missing scopes or retries with fewer fields. `get_app` returns `environment` and a `purpose` of `reader` or `admin`. Stored test expectations accept `allow`, `deny` and `verify`. Simulation and explanation can also return `unknown`.
 
 App-limited tokens with `sessions:read` or `sessions:revoke` can only manage sessions of selected apps. Global user sessions require an unrestricted app selection. Invalid success payloads raise `ManagementError` with code `invalid_response`.
 
@@ -45,10 +47,10 @@ Use `await api.list_app_sessions("blog", limit=10)` to obtain the session refere
 
 ## FastAPI quick start
 
-Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.4.1/) in a Python 3.11+ virtual environment.
+Install the [preview from PyPI](https://pypi.org/project/seer-authority/0.5.0/) in a Python 3.11+ virtual environment.
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.4.1' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.5.0' uvicorn
 ```
 
 Plain `seer-authority` includes Starlette. Configure these settings in the server process.
@@ -59,7 +61,7 @@ Plain `seer-authority` includes Starlette. Configure these settings in the serve
 | `SEER_CLIENT_ID` | Registered confidential web client ID |
 | `SEER_CLIENT_SECRET` | Secret supplied through your server's secret manager |
 | `SEER_APP_URL` | Canonical site origin, e.g. `https://app.example` |
-| `SEER_FRAME_ORIGIN` | For embedded sign-in only. Set the dedicated HTTPS origin supplied by the issuer. Register your exact site origin and callback. |
+| `SEER_FRAME_ORIGIN` | For embedded sign-in only. Set one dedicated HTTPS origin. Private apps require the private frame. Register your exact site origin and callback. |
 
 Register the exact redirect URI `https://app.example/auth/callback` for this example. Mount the routes before any catch-all route. Put the database in an existing private, writable local directory.
 

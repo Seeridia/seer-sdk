@@ -50,36 +50,19 @@ export interface AppSummary {
   version: number
   application: string | null
 }
-interface AppDetails extends AppSummary, Omit<AppPolicy, 'purpose'> {
+export interface App extends AppSummary, AppPolicy {
+  environment: string
   redirectUris: string[]
   scopes: string[] | null
   delivery: 'external' | 'pending' | 'ready'
 }
-export type App = AppDetails &
-  (
-    | { environment: string; purpose: AppPolicy['purpose'] }
-    | { environment?: never; purpose: AppPolicy['purpose'] | 'homarr' }
-  )
 export interface AppInput {
   name: string
-  redirectUris: string[]
-  /** Hosted creation requires the exact catalog scopes. Omitted scopes are never filled by the SDK. */
+  /** Exactly one registered HTTPS callback. */
+  redirectUris: [string]
   scopes?: ('openid' | 'profile' | 'email' | 'groups')[]
-  /** OSS only. */
   policy?: AppPolicy
 }
-export type HostedCreateAppInput = WriteOptions &
-  Required<Omit<AppInput, 'policy'>> & {
-    application: string
-    environment?: never
-    policy?: never
-  }
-export type HostedUpdateAppInput = Id &
-  Change &
-  Partial<Omit<AppInput, 'policy'>> & {
-    enabled?: boolean
-    policy?: never
-  }
 export type UserStatus = 'active' | 'disabled'
 export interface User {
   id: string

@@ -110,9 +110,7 @@ const redirectUris = z
       }
     }),
   )
-  .min(1)
-  .max(8)
-  .refine((values) => new Set(values).size === values.length)
+  .length(1)
 const scopes = z
   .array(z.enum(['openid', 'profile', 'email', 'groups']))
   .min(1)
@@ -153,7 +151,7 @@ export const operations = {
   getApp: read('/apps/{id}', 'Read an application by client ID and its current version.', { id }),
   createApp: create(
     '/apps',
-    'Register an application. Hosted requires the exact catalog scopes. Only OSS accepts environment and policy. Credentials are delivered separately.',
+    'Register an application with one exact HTTPS callback. Credentials are delivered separately.',
     {
       application: slug,
       name: appName,
@@ -163,7 +161,7 @@ export const operations = {
       policy: policy.optional(),
     },
   ),
-  updateApp: write('PATCH', '/apps/{id}', 'Update an application by client ID. Only OSS accepts policy.', {
+  updateApp: write('PATCH', '/apps/{id}', 'Update an application by client ID. Supply one exact HTTPS callback when changing it.', {
     id,
     name: appName.optional(),
     redirectUris: redirectUris.optional(),
@@ -325,14 +323,6 @@ export const operations = {
       defaultMethod: z.enum(['otp', 'securityKey']),
     },
   ),
-}
-
-// Hosted accepts catalog callbacks. OSS-only inputs always imply one exact callback.
-for (const op of [operations.createApp, operations.updateApp]) {
-  op.inputSchema = op.inputSchema.refine(
-    (fields) =>
-      !fields.redirectUris || fields.redirectUris.length === 1 || (!fields.policy && !fields.environment),
-  )
 }
 
 for (const [name, operation] of Object.entries(operations)) {

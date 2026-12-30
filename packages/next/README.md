@@ -1,6 +1,6 @@
 # @seeridia/authority-next
 
-Public preview 0.4.1 · [React + Next.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=react-next&version=0.4.1) · [App Router example](https://github.com/Seeridia/seer-sdk/tree/main/examples/next) · [会话 API](https://authority-docs.seeridia.top/reference/)
+Public preview 0.5.0 · [React + Next.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=react-next&version=0.5.0) · [App Router example](https://github.com/Seeridia/seer-sdk/tree/main/examples/next) · [会话 API](https://authority-docs.seeridia.top/reference/)
 
 Use the App Router on Node.js 24+. Create one server instance in `lib/auth.ts` with `createAuth(() => ({ store }))` from `@seeridia/authority-next/server`. Configure `SEER_ISSUER`, `SEER_CLIENT_ID`, `SEER_CLIENT_SECRET`, `SEER_APP_URL` and a persistent store. Call `setup()` on PostgreSQL storage during provisioning.
 

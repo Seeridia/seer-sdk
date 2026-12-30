@@ -1,6 +1,6 @@
 # @seeridia/authority-svelte
 
-Public preview 0.4.1 · [Svelte + Fastify](https://authority-docs.seeridia.top/en/quickstarts/?pair=svelte-fastify&version=0.4.1) · [Session API](https://authority-docs.seeridia.top/en/reference/) · [登录按钮](https://authority-docs.seeridia.top/components/?frontend=svelte&version=0.4.1)
+Public preview 0.5.0 · [Svelte + Fastify](https://authority-docs.seeridia.top/en/quickstarts/?pair=svelte-fastify&version=0.5.0) · [Session API](https://authority-docs.seeridia.top/en/reference/) · [登录按钮](https://authority-docs.seeridia.top/components/?frontend=svelte&version=0.5.0)
 
 Use Svelte 5, matching versions of `@seeridia/authority` and `@seeridia/authority-svelte`, and a compatible same-origin backend. Use the default browser client or supply the same client to the readable store and components.
 

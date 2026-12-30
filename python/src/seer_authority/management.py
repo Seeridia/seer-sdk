@@ -373,11 +373,7 @@ def _app_fields(
     ):
         raise ManagementError("invalid_input")
     if redirect_uris is not None and (
-        not _strings(redirect_uris)
-        or not 1 <= len(redirect_uris) <= 8
-        or len(set(redirect_uris)) != len(redirect_uris)
-        or any(not _callback(uri) for uri in redirect_uris)
-        or (policy is not None and len(redirect_uris) != 1)
+        not _strings(redirect_uris) or len(redirect_uris) != 1 or not _callback(redirect_uris[0])
     ):
         raise ManagementError("invalid_input")
     if policy is not None and (
@@ -428,10 +424,7 @@ def _decode(status: int, raw: bytearray, name: str, preview: bool) -> Result:
             else None,
             data.get("retryable") is True,
         )
-    route = _ROUTES[name]
-    if name == "getApp" and "environment" not in data:
-        route = route["hosted"]
-    response = route["responses"].get(str(status))
+    response = _ROUTES[name]["responses"].get(str(status))
     schema = _matched_schema(data, response) if response else None
     operation = data.get("operationId")
     if (
@@ -616,7 +609,6 @@ class ManagementClient:
                 and (
                     not isinstance(environment, str)
                     or not re.fullmatch(r"[a-z][a-z0-9-]{0,62}", environment)
-                    or len(redirect_uris) != 1
                 )
             )
         ):

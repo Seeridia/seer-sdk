@@ -118,9 +118,7 @@ function matchedSchema(schema, data) {
 
 function responseSchema(name, status, data, preview) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return
-  const route = routes[name]
-  const hostedApp = name === 'getApp' && !Object.hasOwn(data, 'environment')
-  const schema = (hostedApp ? route.hosted : route).responses[status]
+  const schema = routes[name].responses[status]
   if ((data.preview === true) !== !!preview) return
   const matched = matchedSchema(schema, data)
   if (matched && !!matched.properties.preview === !!preview) return matched

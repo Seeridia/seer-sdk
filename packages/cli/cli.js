@@ -112,7 +112,7 @@ function init() {
   const env =
     'SEER_ISSUER=https://id.example.com/api/auth\nSEER_APP_URL=https://blog.example.com\nSEER_CLIENT_ID=\nSEER_CLIENT_SECRET=\n' +
     (mode === 'embedded'
-      ? '# Dedicated HTTPS origin from the identity provider, without a path\nSEER_FRAME_ORIGIN=\n'
+      ? '# One HTTPS frame origin for this app, private for private access, without a path\nSEER_FRAME_ORIGIN=\n'
       : '')
   const files =
     framework === 'fastapi'
@@ -193,7 +193,7 @@ async function doctor() {
       'SEER_FRAME_ORIGIN exact HTTPS origin on a separate host from app and issuer',
     )
     console.log(
-      'MANUAL Verify the registered parent origin and issuer binding. Test cancellation and session pickup in the browser.',
+      'MANUAL Verify the registered parent origin and issuer binding. Private apps need the private frame and its WebAuthn related origin. Test cancellation and session pickup in the browser.',
     )
   }
   for (const k of ['SEER_CLIENT_ID', 'SEER_CLIENT_SECRET']) verify(!!env[k]?.trim(), k + ' present')
@@ -245,7 +245,7 @@ async function doctor() {
 function demo() {
   if (project().name !== 'seer-authority' || !existsSync(file('scripts/sso-lab.ts'))) {
     console.error(
-      'Run inside a trusted checkout of https://github.com/Seeridia/seer-authority-oss after npm ci --ignore-scripts, or use --dir.',
+      'Run inside a trusted checkout of https://github.com/Seeridia/seer-authority after npm ci --ignore-scripts, or use --dir.',
     )
     process.exitCode = 1
     return

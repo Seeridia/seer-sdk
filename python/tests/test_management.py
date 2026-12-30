@@ -312,7 +312,7 @@ async def test_explicit_empty_groups_and_policy_expectations(wire):
     assert len(requests) == 1
 
 
-async def test_catalog_scopes_are_sent_as_given_without_fallback(wire):
+async def test_app_scopes_are_sent_as_given_without_fallback(wire):
     requests, responses = wire
     api = ManagementClient()
     values = {
@@ -338,7 +338,7 @@ async def test_catalog_scopes_are_sent_as_given_without_fallback(wire):
             "blog",
             version=1,
             policy={
-                "purpose": "homarr",
+                "purpose": "unknown",
                 "group": None,
                 "private": True,
                 "listed": False,
@@ -350,6 +350,11 @@ async def test_catalog_scopes_are_sent_as_given_without_fallback(wire):
 async def test_callback_validation_and_body_size(wire):
     requests, responses = wire
     api = ManagementClient()
+    callbacks = ["https://blog.example/callback", "https://blog.example/other"]
+    with pytest.raises(ManagementError, match="invalid_input"):
+        await api.create_app(application="blog", name="Blog", redirect_uris=callbacks)
+    with pytest.raises(ManagementError, match="invalid_input"):
+        await api.update_app("blog", version=1, redirect_uris=callbacks)
     for uri in [
         "http://localhost/callback",
         "blob:https://app.example/callback",

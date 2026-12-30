@@ -2,9 +2,9 @@
 
 Same-origin session client. Use a SEER SDK server or an existing backend implementing [the host contract](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Never place OAuth credentials in the frontend.
 
-[JavaScript + Node.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=browser-node&version=0.4.1) · [Components](https://authority-docs.seeridia.top/en/components/?frontend=browser&version=0.4.1) · [会话 API](https://authority-docs.seeridia.top/reference/)
+[JavaScript + Node.js](https://authority-docs.seeridia.top/en/quickstarts/?pair=browser-node&version=0.5.0) · [Components](https://authority-docs.seeridia.top/en/components/?frontend=browser&version=0.5.0) · [会话 API](https://authority-docs.seeridia.top/reference/)
 
-## Public preview 0.4.1
+## Public preview 0.5.0
 
 ```js
 import { mountSignIn, defineSignIn } from '@seeridia/authority'

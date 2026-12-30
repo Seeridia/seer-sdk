@@ -32,8 +32,7 @@ void [
 import {
   createManagement,
   ManagementError,
-  type HostedCreateAppInput,
-  type HostedUpdateAppInput,
+  type AppInput,
   type PolicyBook,
   type TestCase,
 } from '@seeridia/authority-management'
@@ -50,25 +49,22 @@ async function verifyManagementTypes() {
   if (!result.preview && result.state === 'pending') await management.getOperation({ id: result.operationId })
   await management.updateApp({ id: items[0].id, version: items[0].version, enabled: true, preview: true })
   const id = items[0].id
-  const hosted: HostedCreateAppInput = {
-    application: 'blog',
-    name: 'Blog',
-    redirectUris: ['https://blog.example/callback'],
-    scopes: ['openid', 'profile', 'email'],
-  }
-  await management.createApp({ ...hosted, preview: true })
-  // @ts-expect-error Hosted application creation requires explicit scopes.
-  const missingScopes: HostedCreateAppInput = { application: 'blog', name: 'Blog', redirectUris: [] }
-  // @ts-expect-error Only OSS accepts policy changes.
-  const invalidPolicy: HostedUpdateAppInput = { id, version: 1, policy: {} }
-  const details = await management.getApp({ id })
-  if (details.purpose === 'homarr') {
-    // @ts-expect-error The hosted read-only purpose is never a policy input.
-    await management.updateApp({ id, version: details.version, policy: details })
-  }
+  const app: AppInput = { name: 'Blog', redirectUris: ['https://blog.example/callback'] }
+  await management.createApp({ ...app, application: 'blog', environment: 'lab', preview: true })
+  const { environment, purpose, group, private: restricted, listed, version: appVersion } =
+    await management.getApp({ id })
+  environment.toUpperCase()
+  await management.updateApp({
+    id,
+    version: appVersion,
+    policy: { purpose, group, private: restricted, listed },
+    preview: true,
+  })
+  // @ts-expect-error Register exactly one callback per application.
+  const callbacks: AppInput['redirectUris'] = ['https://blog.example/a', 'https://blog.example/b']
   // @ts-expect-error Unknown decisions are only available in simulations or explanations.
   const invalidExpectation: TestCase['expected'] = 'unknown'
-  void [missingScopes, invalidPolicy, invalidExpectation]
+  void [callbacks, invalidExpectation]
   await management.updateAppOrigins({ id, version, testVersion, origins: [], preview: true })
   const rotation = await management.rotateAppSecret({ id, version: items[0].version, preview: true })
   if (!rotation.preview) {

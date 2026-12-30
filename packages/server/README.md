@@ -1,13 +1,13 @@
 # @seeridia/authority-server
 
-SEER public preview 0.4.1 · Apache-2.0 · ESM on Node.js 24 or newer.
+SEER public preview 0.5.0 · Apache-2.0 · ESM on Node.js 24 or newer.
 
-[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.4.1) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.4.1) · [Access checks](https://authority-docs.seeridia.top/en/access/) · [排查登录问题](https://authority-docs.seeridia.top/troubleshooting/)
+[Choose a stack](https://authority-docs.seeridia.top/en/quickstarts/?version=0.5.0) · [Session API](https://authority-docs.seeridia.top/en/reference/?version=0.5.0) · [Access checks](https://authority-docs.seeridia.top/en/access/) · [排查登录问题](https://authority-docs.seeridia.top/troubleshooting/)
 
 Run the OIDC client and site sessions on the backend. The browser uses the [same-origin v1 protocol](https://github.com/Seeridia/seer-sdk/blob/main/contracts/host.md). Client credentials, provider tokens, OIDC subject and admission IDs stay on the server.
 
 ```sh
-npm install @seeridia/authority-server@0.4.1 express@5 pg
+npm install @seeridia/authority-server@0.5.0 express@5 pg
 ```
 
 ```js
@@ -111,21 +111,21 @@ Starting a login switches accounts immediately. The built-in store revokes the o
 
 POST `/cancel` with the same `attempt` even if `/complete` is in flight. Cancellation returns 204 and can revoke that attempt's new session after the browser has processed Set-Cookie. An unrelated attempt leaves the current session intact. With host-owned sessions, a cancellation already sent with only the login cookie can race a committed response. A 409 `already_committed` means the host cookie was unavailable to revoke. Recheck `/session` after completion settles and retry `/cancel` with the same attempt and current cookies.
 
-POST `/logout` revokes the current site's session, clears cookies and cancels pending work. The central session and other applications remain independent. In the 0.4.1 public preview, SDK cookies are HttpOnly, SameSite=Lax, Path=/, host-only and Secure on HTTPS. Successful login rotates the session proof. Ordinary sessions have an absolute lifetime with no online provider revocation check.
+POST `/logout` revokes the current site's session, clears cookies and cancels pending work. The central session and other applications remain independent. In the 0.5.0 public preview, SDK cookies are HttpOnly, SameSite=Lax, Path=/, host-only and Secure on HTTPS. Successful login rotates the session proof. Ordinary sessions have an absolute lifetime with no online provider revocation check.
 
 ### Embedded sign-in
 
 Use the same browser and server SDK version with a frame-enabled identity provider for the following flow.
 
 1. Register the parent page's exact origin as `SEER_APP_URL`, for example `https://blog.example.com`. Register its full callback separately, for example `https://blog.example.com/auth/callback`. The callback origin must match the parent. Repeat for each environment.
-2. Configure the server option `frameOrigin` or its environment default `SEER_FRAME_ORIGIN` using the dedicated HTTPS origin supplied for this issuer. Its host must be separate from the app, issuer and admission service. Omit paths, trailing slashes, wildcards, credentials, queries and fragments. Never accept it from browser input. Leave it unset when unused.
+2. Configure the server option `frameOrigin` or its environment default `SEER_FRAME_ORIGIN` using one dedicated HTTPS origin. For a private app select the private frame and verify that the issuer lists it as a WebAuthn related origin over the private route. The public frame cannot prove private access, even behind a private proxy. Its host must be separate from the app, issuer and admission service. Omit paths, trailing slashes, wildcards, credentials, queries and fragments. Never accept it from browser input. Leave it unset when unused.
 3. Serve the article and `/auth` on one secure origin. Check that browser and proxy policies allow the isolated frame and its return to the same-origin callback. Keep credentials and identity prompts in the provider frame.
 4. The browser submits a form with `attempt`, `returnTo` and `mode=embedded` to `/auth/login` inside an empty iframe. The server returns a 303 to the configured frame service with the authorization request, state, nonce and PKCE challenge. Omit `prompt` and `method`. The usual callback checks still apply, including the issuer.
 5. The host callback sends `seer:ready` with the attempt to its own origin. The parent checks origin, frame window and attempt. The browser calls `/auth/complete` for the backend to verify the one-time result. Confirm the same public user through `/auth/session` before resuming the interrupted action.
 
 Use the CLI's offline frame check, then verify the provider binding and registration separately. Exercise missing registration, denial, cancellation, timeout, expired or repeated callbacks, and account switching. Keep the draft intact. Check protected routes after logout and revocation before claiming existing sessions have ended.
 
-中文 · 父页面来源必须与回调来源一致。服务端的 `SEER_FRAME_ORIGIN` 指向身份中心提供的独立 HTTPS 来源。只在本站会话确认后恢复操作，退出和撤权需通过受保护接口另行验证。
+中文 · 父页面来源必须与回调来源一致。应用后端的 `SEER_FRAME_ORIGIN` 只填一个独立 HTTPS 来源。私网应用选私网登录框，并从私网核对 WebAuthn 关联来源。即便经私网代理，公网登录框也不能获得私网证明。只在本站会话确认后恢复操作，退出和撤权需通过受保护接口另行验证。
 
 ## Existing accounts and authorization
 
@@ -178,7 +178,7 @@ Persist the supplied `StoredSession` intact, including `clientId`, any `accessId
 
 ## Enhanced admission
 
-Install `@seeridia/authority-admission@0.4.1` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
+Install `@seeridia/authority-admission@0.5.0` for the mTLS adapter or implement `AdmissionAdapter`. Supply the entire adapter at startup via `createAuth({ store, admission })`. Keep its connection and credentials on the server.
 
 | Hook       | Extra input beyond `issuer`, `subject`, `clientId` | Result                                       |
 | ---------- | -------------------------------------------------- | -------------------------------------------- |

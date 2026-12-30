@@ -1,6 +1,6 @@
 # @seeridia/authority-nuxt
 
-Public preview 0.4.1 · [Vue + Nuxt](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-nuxt&version=0.4.1) · [Nuxt example](https://github.com/Seeridia/seer-sdk/tree/main/examples/nuxt) · [会话 API](https://authority-docs.seeridia.top/reference/)
+Public preview 0.5.0 · [Vue + Nuxt](https://authority-docs.seeridia.top/en/quickstarts/?pair=vue-nuxt&version=0.5.0) · [Nuxt example](https://github.com/Seeridia/seer-sdk/tree/main/examples/nuxt) · [会话 API](https://authority-docs.seeridia.top/reference/)
 
 In Nuxt 4, add `@seeridia/authority-nuxt` to `modules` for `SeerSignInButton`, `SeerSignInCard`, `SeerUserMenu`, `useSeerSession` and `useSeerAuth`. You can also import the Vue components directly from `@seeridia/authority-nuxt/client`. Load `@seeridia/authority/style.css` before `@seeridia/authority/brand/button.css`.
 

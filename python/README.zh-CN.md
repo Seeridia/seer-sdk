@@ -2,17 +2,19 @@
 
 [English](README.md) · [FastAPI 示例](../examples/fastapi/) · [浏览器协议 v1](../contracts/host.md)
 
-**0.4.1 公开预览版** · Python 3.11+ · Apache-2.0
+**0.5.0 公开预览版** · Python 3.11+ · Apache-2.0
 
 FastAPI 或 Starlette 在站点后端完成 OIDC 登录。浏览器只向同源接口提交表单，通过不透明 Cookie 维持会话。客户端密钥、PKCE 校验串、令牌验证和授权决策均由服务端管理。
 
 ## 私网管理
 
+**管理 API 兼容性。** 新版管理客户端面向统一的 SEER Authority v0.2.0 及以上版本。仍使用旧托管模式管理 API 的用户，请固定现有 SDK、CLI 和 MCP 版本，等服务端升级后再切换。前后端普通登录的调用方式不变。
+
 异步管理客户端无需安装 FastAPI。将 `SEER_URL` 设为私网管理来源，例如 `https://authority.private.example`，再通过本地密钥管理器注入专用的 `SEER_TOKEN`。首次使用只授予所需应用的读取权限，令牌和响应正文不要写入日志。
 
 自托管私网入口默认使用双向 TLS。在创建 `ManagementClient()` 前，同时设置 `SEER_CLIENT_CERT_FILE` 和 `SEER_CLIENT_KEY_FILE`，分别指向本机的 PEM 客户端证书链和对应私钥。可选的 `SEER_CA_FILE` 指向服务端 CA 信任包，也可在单向 HTTPS 下单独使用。普通 HTTPS 使用默认信任库时请取消这三项设置。配置任一项后，即使连接本机也必须使用 HTTPS。客户端会验证服务端证书和主机名，管理请求仍需要令牌。更换文件后重新创建客户端。不要在参数或日志中写入路径和文件内容。
 
-托管版 `create_app` 仅接受业务字段 `name`、`application`、`redirect_uris` 和与应用目录完全匹配的 `scopes`。OSS 可以省略 `scopes`，也支持创建时传 `environment` 和创建、更新时传 `policy`。SDK 不自动补 scopes，也不删参数重试。托管版读取结果中的 `purpose="homarr"` 不能作为写入策略。写入回归测试的 `expected` 仅允许 `allow`、`deny`、`verify`，模拟和解释仍可能返回 `unknown`。
+`create_app` 必须提供 `name`、`application` 和仅含一个 HTTPS 回调地址的 `redirect_uris`。可选填 `environment`、`scopes` 和 `policy`。`update_app` 也可修改 `policy`。SDK 不会自动补齐范围或删减参数重试。`get_app` 返回 `environment`，`purpose` 为 `reader` 或 `admin`。写入回归测试的 `expected` 仅允许 `allow`、`deny`、`verify`，模拟和解释仍可能返回 `unknown`。
 
 ```python
 import asyncio
@@ -43,10 +45,10 @@ asyncio.run(main())
 
 ## 接入 FastAPI
 
-在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.4.1/)。
+在 Python 3.11 及以上的虚拟环境中安装 [PyPI 预览版](https://pypi.org/project/seer-authority/0.5.0/)。
 
 ```sh
-python -m pip install 'seer-authority[fastapi]==0.4.1' uvicorn
+python -m pip install 'seer-authority[fastapi]==0.5.0' uvicorn
 ```
 
 只使用 Starlette 可装基础包 `seer-authority`。在后端进程中配置下列变量。
@@ -57,7 +59,7 @@ python -m pip install 'seer-authority[fastapi]==0.4.1' uvicorn
 | `SEER_CLIENT_ID` | 机密 Web 客户端 ID |
 | `SEER_CLIENT_SECRET` | 通过服务端密钥管理器注入的客户端密钥 |
 | `SEER_APP_URL` | 站点完整源，例如 `https://app.example` |
-| `SEER_FRAME_ORIGIN` | 同页登录时填写身份中心提供的独立 HTTPS 来源，同时登记站点来源和回调地址。 |
+| `SEER_FRAME_ORIGIN` | 同页登录时只填一个独立 HTTPS 来源，私网应用选私网登录框。另行登记站点来源和回调地址。 |
 
 为上述站点登记精确回调地址 `https://app.example/auth/callback`。先挂载认证路由，再注册通配路由。把数据库文件放在已存在、仅服务账号可写的本地私有目录。
 

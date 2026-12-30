@@ -19,12 +19,19 @@ async function project(t, env = {}) {
   return { cwd, run, secret }
 }
 
+test('demo points to the public Authority checkout when run outside it', async (t) => {
+  const { run } = await project(t)
+  const result = run('demo')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /https:\/\/github\.com\/Seeridia\/seer-authority after npm ci --ignore-scripts/)
+})
+
 test('CLI dry-run, explicit write, overwrite refusal and diagnostic redaction', async (t) => {
   const { cwd, run, secret } = await project(t)
   await writeFile(join(cwd, 'package.json'), '{"dependencies":{"next":"16"}}')
   const preview = run('init').stdout
   assert.match(preview, /Dry run/)
-  assert.match(preview, /^npm install @seeridia\/authority-next@0\.4\.1$/m)
+  assert.match(preview, /^npm install @seeridia\/authority-next@0\.5\.0$/m)
   assert.doesNotMatch(preview, /SignIn|SEER_FRAME_ORIGIN|embedded/)
   const path = join(cwd, 'app/auth/[...seer]/route.js')
   await assert.rejects(readFile(path))
@@ -59,20 +66,20 @@ for (const [frontend, framework, file, source] of [
     const preview = run(...args)
     assert.equal(preview.status, 0)
     assert.match(preview.stdout, /mode[=: ]+['"]redirect['"]/)
-    assert.match(preview.stdout, /npm install @seeridia\/authority@0\.4\.1/)
-    if (frontend !== 'html') assert.ok(preview.stdout.includes('@seeridia/authority-' + frontend + '@0.4.1'))
+    assert.match(preview.stdout, /npm install @seeridia\/authority@0\.5\.0/)
+    if (frontend !== 'html') assert.ok(preview.stdout.includes('@seeridia/authority-' + frontend + '@0.5.0'))
     if (framework === 'fastapi') {
-      assert.match(preview.stdout, /seer-authority\[fastapi\]==0\.4\.1/)
+      assert.match(preview.stdout, /seer-authority\[fastapi\]==0\.5\.0/)
       assert.doesNotMatch(preview.stdout, /authority-server/)
-    } else assert.match(preview.stdout, /@seeridia\/authority-server@0\.4\.1/)
+    } else assert.match(preview.stdout, /@seeridia\/authority-server@0\.5\.0/)
     assert.doesNotMatch(preview.stdout, /SEER_FRAME_ORIGIN/)
     assert.deepEqual(await readdir(cwd), [])
 
     const write = run(...args, '--embedded', '--write')
     assert.equal(write.status, 0)
     assert.match(write.stdout, /doctor --offline --embedded/)
-    assert.match(write.stdout, /npm install @seeridia\/authority@0\.4\.1/)
-    if (framework === 'fastapi') assert.match(write.stdout, /seer-authority\[fastapi\]==0\.4\.1/)
+    assert.match(write.stdout, /npm install @seeridia\/authority@0\.5\.0/)
+    if (framework === 'fastapi') assert.match(write.stdout, /seer-authority\[fastapi\]==0\.5\.0/)
     assert.ok(!(write.stdout + write.stderr).includes(secret))
     const client = await readFile(join(cwd, file), 'utf8')
     assert.ok(client.includes(`from '@seeridia/${source}'`))

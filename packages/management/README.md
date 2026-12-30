@@ -4,9 +4,11 @@ Node.js 24+ · ESM with TypeScript declarations · [Management quick start](http
 
 Use this package in a trusted server process on the private network. Create a dedicated personal access token in the console. Start with read scopes and the smallest application set. Keep the token in the local secret store. Never send it to a browser, put it in a URL, pass it on the command line or paste it into chat.
 
+**Management API compatibility.** The new management clients target SEER Authority v0.2.0 or later. If you use the legacy hosted management API, keep your existing SDK, CLI and MCP versions pinned until the server is upgraded. This change does not affect browser or backend sign-in calls.
+
 ## Read the current identity and one page
 
-Install the matching preview with `npm install --save-exact @seeridia/authority-management@0.4.1`. From the source workspace run `npm ci --ignore-scripts`. For an interactive Bash session, use a hidden prompt.
+Install the matching preview with `npm install --save-exact @seeridia/authority-management@0.5.0`. From the source workspace run `npm ci --ignore-scripts`. For an interactive Bash session, use a hidden prompt.
 
 ```bash
 export SEER_URL=https://authority.private.example
@@ -38,17 +40,19 @@ Use the origin of your own private management listener, including its port when 
 
 Set the client pair together. The server CA can also be configured on its own. For ordinary HTTPS using the default trust store, unset all three variables. Supplying a TLS file requires HTTPS, even on loopback. The client verifies the server name and certificate chain, enforces TLS 1.2 or later, and still sends the bearer token. After rotation create a new client. Never pass file paths or PEM data as tool arguments, paste them into chat or log them.
 
-## Hosted and OSS contracts
+## Application contract
 
-The same 35 methods work with either edition. The server enforces its own catalog and app restrictions. The client does not infer the edition from a hostname or retry a rejected write. Use the exported `HostedCreateAppInput` and `HostedUpdateAppInput` types to check hosted requests at compile time.
+All 35 methods follow the [SEER Authority management OpenAPI document](https://github.com/Seeridia/seer-authority/blob/main/docs/contracts/management.openapi.json). The client sends only the fields supplied and never retries a rejected write.
 
-| Operation | Hosted | OSS |
-| --- | --- | --- |
-| `createApp` | Supply `name`, `application`, `redirectUris` and the exact registered `scopes` | A single callback. Optional `environment`, `policy` and `scopes` |
-| `updateApp` | `name`, `redirectUris`, `scopes`, `enabled` | Also accepts `policy` |
-| `getApp` | Can return `purpose: "homarr"` | Includes `environment` and returns `reader` or `admin` |
+| Operation | Fields |
+| --- | --- |
+| `createApp` | Supply `application`, `name` and `redirectUris` with one exact HTTPS callback. `scopes`, `environment` and `policy` are optional. |
+| `updateApp` | Supply `id`, `version` and at least one of `name`, `redirectUris`, `scopes`, `enabled` or `policy`. A replacement callback must also be a single URL. |
+| `getApp` | Returns `environment` and a `purpose` of `reader` or `admin`. |
 
-Omitted scopes stay absent on the wire. Only OSS accepts policy input, with purpose `reader` or `admin`. App-limited tokens can use `sessions:read` and `sessions:revoke` only for the selected apps. Global user sessions require a token without an app filter. Regression test `expected` values are `allow`, `deny` and `verify`. Simulation and explanation can also report `unknown`. Each success response is validated by operation and HTTP status. Missing or mistyped fields cause `invalid_response`.
+When specifying scopes, include `openid`. For a `reader` policy set `group` to `null`. An `admin` policy requires a group key.
+
+App-limited tokens can use `sessions:read` and `sessions:revoke` only for the selected apps. Global user sessions require a token without an app filter. Regression test `expected` values are `allow`, `deny` and `verify`. Simulation and explanation can also report `unknown`. Each success response is validated by operation and HTTP status. Missing or mistyped fields cause `invalid_response`.
 
 ## Preview and check changes
 
@@ -103,4 +107,4 @@ The exported `managementOperations` includes the input schema and required scope
 
 中文 · 在私网服务端配置 `SEER_URL` 与 `SEER_TOKEN`。先用 `getIdentity()` 和 `getPermissions()` 核对权限，再用 `listApps({ limit: 10 })` 查看可访问应用。SDK 写操作默认申请执行，预览需传 `preview: true`。修改前读取版本，审批中用同一令牌查询 `getOperation`。不要把用户资料或审计数据写入日志。
 
-自托管私网默认需要双向 TLS。将 `SEER_CLIENT_CERT_FILE` 与 `SEER_CLIENT_KEY_FILE` 成对设为本机 PEM 文件路径，使用私有 CA 时另设 `SEER_CA_FILE`。配置 TLS 文件必须使用 HTTPS，不要将路径或 PEM 内容放入工具参数或日志。托管版创建时显式传入与应用目录匹配的 `scopes`，不要传 `environment` 和 `policy`。读取到的 `homarr` 不能作为策略输入。
+自托管私网默认需要双向 TLS。将 `SEER_CLIENT_CERT_FILE` 与 `SEER_CLIENT_KEY_FILE` 成对设为本机 PEM 文件路径，使用私有 CA 时另设 `SEER_CA_FILE`。配置 TLS 文件必须使用 HTTPS，不要将路径或 PEM 内容放入工具参数或日志。创建应用时登记一个精确的 HTTPS 回调地址，可选填 `scopes`、`environment` 和 `policy`。更新时可修改 `policy`。

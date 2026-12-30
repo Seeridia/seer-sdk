@@ -300,7 +300,7 @@ function responseSamples() {
       Object.keys(fields).at(-1) ?? 'requestId',
     )
   }
-  add('getApp', { id: 'blog' }, 200, { ...detail, purpose: 'homarr', scopes: null }, 'listed')
+  add('getApp', { id: 'blog' }, 200, { ...reads.getApp, scopes: null }, 'environment')
   add(
     'updateUser',
     { id: 'u1', version: 4, status: 'active', reasonCode: 'restored' },
@@ -314,7 +314,7 @@ function responseSamples() {
     ['getPolicies', {}, 200, { book, tests, testVersion: 2 }],
     ['getPolicies', {}, 200, { ...policies, testVersion: true }],
     ['getPolicies', {}, 200, { ...policies, tests: [{ ...tests[0], expected: 'unknown' }] }],
-    ['getApp', { id: 'blog' }, 200, { ...reads.getApp, purpose: 'homarr' }],
+    ['getApp', { id: 'blog' }, 200, { ...reads.getApp, purpose: 'unknown' }],
     ['getIdentity', {}, 201, identity],
     ['getIdentity', {}, 200, { ...identity, scopes: ['bad:scope'] }],
     ['getIdentity', {}, 200, { ...identity, apps: [42] }],
@@ -620,14 +620,14 @@ test('management reads keep permission, policy and audit data while excluding ne
   assert.equal((await api.sdk.getIdentity()).name, '[redacted]')
 })
 
-test('hosted and OSS app requests preserve the supplied fields without defaults or retries', async (t) => {
+test('app requests preserve the supplied fields without defaults or retries', async (t) => {
   const api = await fixture(t)
   const { scopes, ...withoutScopes } = app
   const policy = { purpose: 'reader', group: null, private: false, listed: true }
-  const hosted = { ...app, scopes: ['profile', 'openid', 'email'] }
-  const oss = { ...withoutScopes, policy, environment: 'lab' }
+  const withScopes = { ...app, scopes: ['profile', 'openid', 'email'] }
+  const withPolicy = { ...withoutScopes, policy, environment: 'lab' }
   api.respond = (res) => res.writeHead(400).end(JSON.stringify({ code: 'invalid_request' }))
-  for (const body of [withoutScopes, oss, hosted]) {
+  for (const body of [withoutScopes, withPolicy, withScopes]) {
     const before = api.requests.length
     await assert.rejects(api.sdk.createApp({ ...body, preview: true }), { code: 'invalid_request' })
     assert.equal(api.requests.length, before + 1)
@@ -706,11 +706,9 @@ test('management SDK rejects unsafe origins, paths, headers and invalid inputs b
     ['createApp', { ...app, redirectUris: ['https://blog.example/%2fcallback'] }],
     ['createApp', { ...app, scopes: ['email'] }],
     ['createApp', { ...app, scopes: ['openid', 'openid'] }],
-    ['createApp', { ...app, policy: { purpose: 'homarr', group: null, private: false, listed: true } }],
-    [
-      'createApp',
-      { ...app, environment: 'lab', redirectUris: [...app.redirectUris, 'https://a.example/cb'] },
-    ],
+    ['createApp', { ...app, policy: { purpose: 'unknown', group: null, private: false, listed: true } }],
+    ['createApp', { ...app, redirectUris: [...app.redirectUris, 'https://a.example/cb'] }],
+    ['updateApp', { id: 'blog', version: 1, redirectUris: [...app.redirectUris, 'https://a.example/cb'] }],
     ['updateTests', { version: 1, tests: [{ ...tests[0], expected: 'unknown' }] }],
     ['createApp', { ...app, clientSecret: secret }],
     ['createGroup', { key: 'a', name: 'A', version: 1 }],
@@ -888,12 +886,12 @@ test('CLI management over mTLS uses the same operations, defaults to preview and
   const template = JSON.parse(await command(['mcp', 'config'])).mcpServers['seer-authority']
   assert.deepEqual(template, {
     command: 'npx',
-    args: ['-y', '@seeridia/authority-mcp@0.4.1'],
+    args: ['-y', '@seeridia/authority-mcp@0.5.0'],
     env: { SEER_URL: '<YOUR_PRIVATE_HTTPS_ORIGIN>', SEER_TOKEN: '<YOUR_TOKEN>' },
   })
   const instructions = await command(['mcp', 'install'])
   assert.match(instructions, /seer_get_identity/)
-  assert.ok(instructions.includes('npx -y @seeridia/authority-mcp@0.4.1'))
+  assert.ok(instructions.includes('npx -y @seeridia/authority-mcp@0.5.0'))
   assert.ok(instructions.includes('SEER_CLIENT_CERT_FILE'))
   assert.match(await command(['management', '--help']), /publish-policies/)
   for (const row of cases) {
@@ -938,7 +936,7 @@ async function connect(t, api, { npx = false, mode = 'legacy' } = {}) {
   const transport = new StdioClientTransport({
     command: npx ? 'npx' : process.execPath,
     args: npx
-      ? ['-y', '@seeridia/authority-mcp@0.4.1']
+      ? ['-y', '@seeridia/authority-mcp@0.5.0']
       : [resolve('node_modules/@seeridia/authority-mcp/mcp.js')],
     env: api.env,
     stderr: 'pipe',
@@ -1051,7 +1049,7 @@ test('official MCP stdio client invokes the 35 tools over mTLS with a fixed audi
   assert.match(denied.content[0].text, /403/)
 })
 
-test('npx -y @seeridia/authority-mcp@0.4.1 works offline with the locally installed package', async (t) => {
+test('npx -y @seeridia/authority-mcp@0.5.0 works offline with the locally installed package', async (t) => {
   const tls = tlsFiles(t)
   const api = await fixture(t, tls.server)
   Object.assign(api.env, tls.files)

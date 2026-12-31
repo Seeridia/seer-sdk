@@ -137,6 +137,25 @@ test('FastAPI popup signals ready only, then Vue claims the result and rereads t
   await expect(page).toHaveURL(origin + '/vue?mode=popup')
 })
 
+test('Vue picks Google in the embedded chooser and FastAPI confirms the popup without a frame', async (t) => {
+  const page = await openApp(t, 'embedded')
+  await button(page, 'Sign in with SEER').click()
+  const [popup] = await Promise.all([
+    page.context().waitForEvent('page'),
+    button(page, 'Continue with Google').click(),
+  ])
+  await expect(button(popup, 'Allow')).toBeVisible()
+  assert.equal(new URL(popup.url()).searchParams.get('seer_method'), 'google')
+  assert.equal(await page.locator('iframe,dialog').count(), 0)
+  await Promise.all([
+    response(page, '/auth/complete', 200),
+    response(page, '/auth/session', 200),
+    button(popup, 'Allow').click(),
+  ])
+  await signedIn(page)
+  await expect(page).toHaveURL(origin + '/vue?mode=embedded')
+})
+
 test('issuer denial reaches Vue as access_denied and leaves the API protected', async (t) => {
   const { page, popup } = await popupLogin(t)
   const [denied] = await Promise.all([

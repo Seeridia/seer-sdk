@@ -36,6 +36,14 @@ export function createAuth(options = {}) {
     return { browser, site: sessions(config, request, browser) }
   }
 
+  async function getConnections() {
+    try {
+      return (await oidc.connections()) ?? []
+    } catch (error) {
+      throw problem(error)
+    }
+  }
+
   async function getSession(request) {
     try {
       return await context(request).site.read()
@@ -106,7 +114,7 @@ export function createAuth(options = {}) {
     try {
       if (
         !url.pathname.startsWith(basePath + '/') ||
-        !['login', 'callback', 'session', 'logout', 'cancel', 'complete'].includes(route)
+        !['login', 'callback', 'session', 'connections', 'logout', 'cancel', 'complete'].includes(route)
       )
         return json({ error: 'not_found' }, 404)
       if (
@@ -117,12 +125,13 @@ export function createAuth(options = {}) {
         (!callbackRoute && url.search)
       )
         throw invalid()
-      const method = callbackRoute || route === 'session' ? 'GET' : 'POST'
+      const method = callbackRoute || route === 'session' || route === 'connections' ? 'GET' : 'POST'
       if (request.method !== method) {
         const response = json({ error: 'method_not_allowed' }, 405)
         response.headers.set('allow', method)
         return response
       }
+      if (route === 'connections') return json({ connections: await getConnections() })
       if (route === 'session') {
         const session = await getSession(request)
         const response = json(session ? authenticated(session) : { status: 'anonymous' })
@@ -150,5 +159,5 @@ export function createAuth(options = {}) {
     }
   }
 
-  return Object.freeze({ appUrl, basePath, handle, getSession, guard })
+  return Object.freeze({ appUrl, basePath, handle, getSession, getConnections, guard })
 }

@@ -3,6 +3,7 @@ import hmac
 import json
 import time
 
+import httpx
 import pytest
 from conftest import (
     ATTEMPT,
@@ -23,6 +24,66 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 
 from seer_authority import Review
+
+
+async def test_connections_and_shortcuts(issuer, store):
+    auth = configure(issuer, store, base_path="/site/auth")
+    entries = [
+        {"id": "github", "label": "GitHub"},
+        {"id": "google", "label": "Google"},
+        {"id": "campus", "label": "学校账户"},
+        {"id": "a-" + "0" * 30, "label": "School"},
+    ]
+    issuer.connections = httpx.Response(
+        200, json={"connections": [dict(item, providerId="private") for item in entries]}
+    )
+    async with client_for(application(auth)) as browser:
+        res = await browser.get("/site/auth/connections", headers={"Cookie": "unrelated=cookie"})
+        assert res.status_code == 200 and res.json() == {"connections": entries}
+        assert res.headers["cache-control"] == "private, no-store"
+        assert await auth.get_connections() == entries
+        assert (await browser.get("/site/auth/connections?client_id=other")).status_code == 400
+        assert (await browser.post("/site/auth/connections")).status_code == 405
+        for item in entries:
+            cb = await start(browser, issuer, path="/site/auth", method=item["id"])
+            assert issuer.codes[cb["code"]]["seer_method"] == item["id"]
+            assert (await browser.get("/site/auth/callback", params=cb)).status_code == 303
+        issuer.connections = httpx.Response(200, json={"connections": []})
+        for method in ["other", "campus", "github"]:
+            res = await browser.post("/site/auth/login", headers=ORIGIN, data={"method": method})
+            assert res.status_code == 400 and "set-cookie" not in res.headers
+
+
+async def test_legacy_connections_and_invalid_responses(client, issuer):
+    for method in ["", "qq", "password", "email", "Google", "a\n", "9a", "a" * 33, "a/b"]:
+        res = await client.post("/auth/login", headers=ORIGIN, data={"method": method})
+        assert res.status_code == 400
+    assert not issuer.calls
+    assert (await client.get("/auth/connections")).json() == {"connections": []}
+    await start(client, issuer, method="github")
+    res = await client.post("/auth/login", headers=ORIGIN, data={"method": "campus"})
+    assert res.status_code == 400
+    issuer.connections = httpx.Response(403, text="private")
+    assert (await client.get("/auth/connections")).status_code == 403
+    res = await client.post("/auth/login", headers=ORIGIN, data={"method": "github"})
+    assert res.status_code == 403
+    await start(client, issuer, method="passkey")
+    duplicate = {"id": "campus", "label": "Campus"}
+    for upstream in [
+        httpx.Response(302, headers={"location": "https://other.example"}),
+        httpx.Response(500, text="private"),
+        httpx.Response(200, json={"connections": [duplicate, duplicate]}),
+        httpx.Response(200, json={"connections": [{"id": "passkey", "label": "fake"}]}),
+        httpx.Response(200, json={"connections": [{"id": "campus", "label": " "}]}),
+        httpx.Response(200, json={"connections": [None]}),
+        httpx.Response(200, json={}),
+    ]:
+        issuer.connections = upstream
+        for res in (
+            await client.get("/auth/connections"),
+            await client.post("/auth/login", headers=ORIGIN, data={"method": "campus"}),
+        ):
+            assert res.status_code == 503 and res.json() == {"error": "verification_unavailable"}
 
 
 async def test_redirect_and_logout(issuer, store):
@@ -192,7 +253,7 @@ async def test_forms_reject_ambiguous_or_unsafe_input(client, issuer):
         assert r.status_code == 400
     for form in [
         "attempt=ABC",
-        "method=other",
+        "method=bad_id",
         "attempt=",
         "method=github&method=passkey",
         "other=yes",

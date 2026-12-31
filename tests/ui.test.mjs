@@ -61,6 +61,9 @@ for (const [ui, backend, embedded] of cases) {
     // Playwright routing may only see the first URL in a redirect chain.
     const authorityOrigin = 'http://localhost:' + server.address().port
     const idp = provider({ issuer: embedded ? 'https://[::1]/path/oidc' : authorityOrigin + '/path/oidc' })
+    const chooser = embedded && ui !== 'html'
+    if (chooser) idp.settings.connections = () =>
+      Response.json({ connections: [{ id: 'campus', label: 'Campus' }] })
     let review = false
     const options = {
       ...idp.options,
@@ -126,13 +129,25 @@ for (const [ui, backend, embedded] of cases) {
     assert.match(await mask(login), /\/seer\.svg/)
     assert.equal((await login.boundingBox()).height, 46)
     await login.focus()
+    async function openLogin() {
+      await login.press('Enter')
+      if (!chooser) return
+      const account = page.getByRole('button', { name: 'Use a SEER account' })
+      await expect(account).toBeFocused()
+      await expect(page.getByRole('dialog')).toHaveCount(1)
+      await expect(page.locator('iframe')).toHaveCount(0)
+      await account.press('Enter')
+      await expect(page.locator('.seer-choices')).toHaveCount(0)
+    }
     await Promise.all([
       embedded && page.waitForRequest((r) => new URL(r.url()).pathname === '/api/v1/frame'),
-      login.press('Enter'),
+      openLogin(),
     ])
     if (embedded) {
       const dialog = page.getByRole('dialog')
       await dialog.waitFor()
+      await expect(dialog).toHaveCount(1)
+      await expect(dialog.locator('iframe')).toHaveCount(1)
       assert.equal(ctx.pages().length, 1)
       assert.equal(page.url(), appUrl + '/')
       await page.evaluate(() =>
@@ -151,7 +166,7 @@ for (const [ui, backend, embedded] of cases) {
       await expect(page.getByRole('status')).toHaveText('Sign-in cancelled')
       await expect(login).toBeFocused()
       assert.equal(await status(), 401)
-      await login.press('Enter')
+      await openLogin()
       await dialog.waitFor()
     } else assert.equal(await mask(page.getByRole('button', { name: 'Cancel sign-in', exact: true })), 'none')
     authorize.resolve()
@@ -166,7 +181,7 @@ for (const [ui, backend, embedded] of cases) {
     assert.match(await mask(login), /\/seer\.svg/)
     assert.equal(await status(), 401)
     review = true
-    await login.click()
+    await openLogin()
     await page.getByText(/pending-42/).waitFor()
     assert.equal(await status(), 401)
     if (ui === 'html' && !embedded) {
@@ -195,6 +210,7 @@ test('SSR embedded sign-in delegates WebAuthn get only to the exact HTTPS sessio
   await page.route('**/*', (route) => {
     const path = new URL(route.request().url()).pathname
     if (path === '/sdk.js') return route.fulfill({ contentType: 'text/javascript', body: source })
+    if (path === '/auth/connections') return route.fulfill({ status: 404, body: 'Not Found' })
     if (path === '/auth/session') {
       reads++
       return route.fulfill({
@@ -223,8 +239,16 @@ test('SSR embedded sign-in delegates WebAuthn get only to the exact HTTPS sessio
     const policy = await page.evaluate(async () => {
       const { createAuth } = await import('/sdk.js')
       const auth = createAuth({ initialSession: { status: 'anonymous' } })
+      const mounted = new Promise((resolve) => {
+        const observer = new MutationObserver(() => {
+          observer.disconnect()
+          resolve()
+        })
+        observer.observe(document.querySelector('main'), { childList: true })
+      })
       auth.signIn({ mode: 'embedded', container: document.querySelector('main') })
       await auth.getSession()
+      await mounted
       const allow = document.querySelector('iframe')?.allow
       auth.dispose()
       return allow

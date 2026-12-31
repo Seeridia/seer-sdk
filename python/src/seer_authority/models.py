@@ -8,6 +8,23 @@ from typing import NotRequired, TypedDict
 from starlette.requests import Request
 
 
+class Connection(TypedDict):
+    id: str
+    label: str
+
+
+_RESERVED = {
+    "passkey", "password", "credential", "email", "qq", "factor", "connections",
+    "sign-in", "sign-up", "clear-preference", "complete-login", "change-password",
+    "inspect-email", "change-email", "cancel-change", "confirm-change", "forgot-password",
+    "reset-password", "verify-email",
+}
+
+
+def connection_id(value: str) -> bool:
+    return value not in _RESERVED and bool(re.fullmatch(r"[a-z][a-z0-9-]{0,31}", value))
+
+
 class User(TypedDict):
     id: str
     displayName: str

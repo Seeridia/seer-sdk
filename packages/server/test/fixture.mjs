@@ -42,6 +42,7 @@ export function provider({ issuer: base } = {}) {
   const calls = { discovery: 0, token: 0, jwks: 0, userinfo: 0 }
   const settings = {
     metadata,
+    connections: () => new Response(null, { status: 404 }),
     claims: {},
     user: { ...profile },
     badSignature: false,
@@ -53,6 +54,11 @@ export function provider({ issuer: base } = {}) {
     if (settings.offline) throw new Error('private network diagnostic')
     try {
       assert.equal(req.redirect, 'manual')
+      if (req.url === new URL('/api/v1/identity/connections?client_id=' + clientId, issuer).href) {
+        assert.equal(req.method, 'GET')
+        assert.equal(req.headers.has('authorization') || req.headers.has('cookie'), false)
+        return settings.connections()
+      }
       if (req.url === issuer + '/.well-known/openid-configuration') {
         calls.discovery++
         assert.equal(req.method, 'GET')

@@ -22,6 +22,14 @@ export const invalid = () => new Failure('invalid_request', 400)
 export const unavailable = () => new Failure('verification_unavailable', 503)
 export const problem = (error) => (error instanceof Failure ? error : unavailable())
 
+const reserved = new Set([
+  'passkey', 'password', 'credential', 'email', 'qq', 'factor', 'connections',
+  'sign-in', 'sign-up', 'clear-preference', 'complete-login', 'change-password',
+  'inspect-email', 'change-email', 'cancel-change', 'confirm-change', 'forgot-password',
+  'reset-password', 'verify-email',
+])
+export const connectionId = (id) => typeof id === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(id) && !reserved.has(id)
+
 const headers = {
   'cache-control': 'private, no-store',
   pragma: 'no-cache',
@@ -153,7 +161,7 @@ export async function form(request, route, origin) {
   const method = params.get('method')
   if ((attempt !== null || route === 'cancel' || route === 'complete') && !/^[a-f0-9]{32}$/.test(attempt))
     throw invalid()
-  if (method !== null && !['github', 'passkey'].includes(method)) throw invalid()
+  if (method !== null && method !== 'passkey' && !connectionId(method)) throw invalid()
   const mode = params.get('mode')
   if (mode !== null && (mode !== 'embedded' || !attempt || method !== null)) throw invalid()
   return {

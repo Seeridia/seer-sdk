@@ -44,9 +44,11 @@ Keep application checks on every protected resource. Identify accounts by issuer
 
 ## Same-page sign-in
 
+**Unreleased** · The [browser SDK](packages/browser#embedded-sign-in) can show a single chooser before opening the frame. External options such as GitHub, Google or a campus OIDC account open in an isolated popup on click. Use `client.getConnections()` for custom shortcuts. See the [host protocol](contracts/host.md#application-connections) for Node.js, Python and older hosts.
+
 Use the [CLI](packages/cli#frontend-examples) with the matching browser, backend and identity provider. Choose HTML, React, Vue or Svelte with `--frontend`, select the backend with `--framework` and opt in with `--embedded`. Run the CLI's `doctor --offline --embedded` to check the server environment.
 
-The sign-in control opens an isolated frame so the article and draft stay mounted. Leave method selection to the provider. If GitHub is unavailable in the frame, offer [help with the existing account](https://authority-docs.seeridia.top/en/identity/#availability).
+Keep the article and draft mounted. SEER credentials stay in the isolated frame. If a shortcut is unavailable, offer [help with the existing account](https://authority-docs.seeridia.top/en/identity/#availability). Restore focus after cancellation and retry in place if a popup was blocked.
 
 Register the exact parent origin and callback. Set `SEER_FRAME_ORIGIN` on the app backend to one dedicated HTTPS origin. Use the private frame for a private app. The public frame cannot prove private access. See the [server checklist](packages/server#embedded-sign-in). Accept success only after the site returns `authenticated` from `/auth/session`.
 

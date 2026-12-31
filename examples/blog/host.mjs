@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 const js = await readFile(new URL(import.meta.resolve('@seeridia/authority')))
 const css = await readFile(new URL(import.meta.resolve('@seeridia/authority/style.css')))
+const googleMark = await readFile(new URL(import.meta.resolve('@seeridia/authority/brand/google.png')))
 const client = await readFile(new URL('./client.js', import.meta.url))
 const skin = await readFile(new URL('./style.css', import.meta.url))
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8')
@@ -20,6 +21,7 @@ export function createSite(options, { notes = false, other } = {}) {
   const assets = new Map([
     ['/sdk.js', [js, 'text/javascript']],
     ['/sdk.css', [css, 'text/css']],
+    ['/brand/google.png', [googleMark, 'image/png']],
     ['/app.js', [client, 'text/javascript']],
     ['/app.css', [skin, 'text/css']],
   ])

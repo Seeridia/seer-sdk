@@ -1,3 +1,5 @@
+export type Connection = Readonly<{ id: string; label: string }>
+
 export interface PublicUser {
   id: string
   displayName: string
@@ -141,6 +143,7 @@ export interface Auth {
   readonly appUrl: string
   handle(request: Request): Promise<Response>
   getSession(request: Request): Promise<ServerSession | null>
+  getConnections(): Promise<Connection[]>
   /** Returns a private JSON error response on 401, 403, or 503. */
   guard(request: Request, policy?: AccessPolicy): Promise<ServerSession | Response>
 }

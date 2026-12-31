@@ -1,6 +1,7 @@
 import type { ReactNode, ReactElement } from 'react'
 import type { BrowserAuth, Session, Snapshot, SignInOptions } from '@seeridia/authority'
 export { createAuth } from '@seeridia/authority'
+export type { Connection, SignInOptions } from '@seeridia/authority'
 export function AuthProvider(props: {
   client?: BrowserAuth
   basePath?: string

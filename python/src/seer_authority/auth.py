@@ -20,13 +20,13 @@ from starlette.responses import JSONResponse, RedirectResponse, Response
 
 from ._http import callback_page, error_response, fields, form, private
 from ._oidc import Provider, origin
-from .models import AuthError, Authorize, Flow, Outcome, Review, Session
+from .models import AuthError, Authorize, Connection, Flow, Outcome, Review, Session
 from .store import MemoryStore, SQLiteStore, now_ms
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
 _POST = ("login", "cancel", "complete", "logout")
-_GET = ("callback", "session")
+_GET = ("callback", "session", "connections")
 _OPAQUE = re.compile(r"[A-Za-z0-9_-]{43}")
 _STATE = re.compile(r"(?:frame\.)?[A-Za-z0-9_-]{43}")
 
@@ -89,7 +89,7 @@ class Auth:
     frame_origin: str | None = None
 
     def install(self, app: Starlette) -> None:
-        """Register the six protocol routes and JSON guard errors in FastAPI or Starlette."""
+        """Register the protocol routes and JSON guard errors in FastAPI or Starlette."""
         app.add_exception_handler(AuthError, _auth_error)
         for action in (*_GET, *_POST):
             app.add_route(
@@ -121,6 +121,15 @@ class Auth:
     def _read(self, request: Request, kind: str) -> str:
         value = _cookie(request, self._cookie_name(kind))
         return self._key(kind, value) if value else ""
+
+    async def get_connections(self) -> list[Connection]:
+        """Return this application's public shortcuts, or an empty list for older issuers."""
+        try:
+            return await self.provider.connections() or []
+        except AuthError:
+            raise
+        except Exception:  # noqa: BLE001 - redact transport and malformed response details
+            raise AuthError() from None
 
     async def get_session(self, request: Request) -> Session | None:
         """Return a server session, None for anonymous, or raise AuthError on denial/failure."""
@@ -161,6 +170,8 @@ class Auth:
                 return await self._callback(request)
             if str(request.url) != f"{self.app_url}{self.base_path}/{action}":
                 raise AuthError("invalid_request")
+            if action == "connections":
+                return private(JSONResponse({"connections": await self.get_connections()}))
             if action == "session":
                 try:
                     session = await self.get_session(request)

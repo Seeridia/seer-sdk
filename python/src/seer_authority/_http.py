@@ -7,7 +7,7 @@ from urllib.parse import parse_qsl, unquote
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
-from .models import AuthError, Outcome
+from .models import AuthError, Outcome, connection_id
 
 _PRIVATE = {
     "Cache-Control": "private, no-store",
@@ -70,7 +70,8 @@ async def form(request: Request, app_url: str, action: str) -> dict[str, str]:
             params["mode"] != "embedded" or "attempt" not in params or "method" in params
         ):
             raise AuthError("invalid_request")
-        if params.get("method") not in (None, "github", "passkey"):
+        method = params.get("method")
+        if method is not None and method != "passkey" and not connection_id(method):
             raise AuthError("invalid_request")
         path = params.get("returnTo", "/")
         if len(path) > 2048:

@@ -52,7 +52,6 @@ def build_app(auth: Auth) -> FastAPI:
                 <form method="post" action="/auth/login">
                   <input type="hidden" name="returnTo" value="/">
                   <button>Sign in with SEER</button>
-                  <button name="method" value="github">GitHub</button>
                   <button name="method" value="passkey">Passkey</button>
                 </form>"""
         return HTMLResponse(

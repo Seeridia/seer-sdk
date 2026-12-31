@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- Discover per-application external shortcuts with the browser, Node.js and Python SDKs. Existing GitHub and passkey hints retain the `seer_method` spelling.
+- Choose a SEER account or an isolated external popup in a single embedded sign-in surface. Preserve the host page when blocked or cancelled and verify the site session before resuming.
+- Older hosts and issuers returning 404 keep the original frame flow. Update both host and browser to enable the chooser.
+
 ## 0.5.0 · Unified management API
 
 - Upgrade Authority to v0.2.0 before updating the management clients, CLI or MCP. Keep 0.4.1 pinned for older management servers.

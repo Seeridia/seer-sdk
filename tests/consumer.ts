@@ -11,6 +11,21 @@ import { createAuth as hono } from '@seeridia/authority-server/hono'
 import { createAdmission } from '@seeridia/authority-admission'
 import { Pool } from 'pg'
 const client = createAuth()
+async function verifyConnections() {
+  const connections: import('@seeridia/authority').Connection[] = await client.getConnections()
+  const shortcut = { mode: 'embedded', method: connections[0].id } as const
+  client.signIn(shortcut)
+  shortcut satisfies import('@seeridia/authority-react').ButtonProps
+  shortcut satisfies import('@seeridia/authority-vue').SignInOptions
+  shortcut satisfies import('@seeridia/authority-svelte').SignInProps
+  shortcut satisfies import('@seeridia/authority-next/client').SignInOptions
+  shortcut satisfies import('@seeridia/authority-nuxt/client').SignInOptions
+  const server: typeof connections = await auth.getConnections()
+  const next: typeof connections = await createNext().getConnections()
+  const nuxt: typeof connections = await createNuxt().getConnections()
+  return { server, next, nuxt }
+}
+void verifyConnections
 client.subscribe((state) => console.log(state.user?.displayName))
 const store = createPostgresStore(new Pool())
 const admission = createAdmission({ cert: '', key: '', ca: '', serviceKey: '', serviceOrigin: '' })

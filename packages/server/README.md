@@ -94,6 +94,10 @@ Express TypeScript users should install `@types/express`. Hono exports `AuthEnv`
 
 ### Login and popup flow
 
+In the unreleased SDK, `await auth.getConnections()` and the same-origin `GET /auth/connections` expose only the configured application's public `{ id, label }` entries. Use the returned IDs for shortcuts. The host checks the current list again before translating `method` to `seer_method`. The issuer decides eligibility. The example below assumes GitHub is listed. Older issuers returning 404 retain the explicit GitHub hint. Use the browser SDK for a popup instead of a native full-page form.
+
+中文 · 使用 `auth.getConnections()` 读取当前应用的连接，表单传入 `method`，后端复核后再设置 `seer_method`。只在列表中有 GitHub 时展示示例中的 GitHub 按钮。浏览器不得指定客户端或签发方地址。
+
 ```html
 <form method="post" action="/auth/login">
   <input type="hidden" name="returnTo" value="/drafts" />
@@ -120,7 +124,7 @@ Use the same browser and server SDK version with a frame-enabled identity provid
 1. Register the parent page's exact origin as `SEER_APP_URL`, for example `https://blog.example.com`. Register its full callback separately, for example `https://blog.example.com/auth/callback`. The callback origin must match the parent. Repeat for each environment.
 2. Configure the server option `frameOrigin` or its environment default `SEER_FRAME_ORIGIN` using one dedicated HTTPS origin. For a private app select the private frame and verify that the issuer lists it as a WebAuthn related origin over the private route. The public frame cannot prove private access, even behind a private proxy. Its host must be separate from the app, issuer and admission service. Omit paths, trailing slashes, wildcards, credentials, queries and fragments. Never accept it from browser input. Leave it unset when unused.
 3. Serve the article and `/auth` on one secure origin. Check that browser and proxy policies allow the isolated frame and its return to the same-origin callback. Keep credentials and identity prompts in the provider frame.
-4. The browser submits a form with `attempt`, `returnTo` and `mode=embedded` to `/auth/login` inside an empty iframe. The server returns a 303 to the configured frame service with the authorization request, state, nonce and PKCE challenge. Omit `prompt` and `method`. The usual callback checks still apply, including the issuer.
+4. The browser checks `/auth/connections` before mounting a frame. An external choice uses the popup flow above, with no embedded mode field. For a SEER account the browser posts `attempt`, `returnTo` and `mode=embedded` to `/auth/login` inside an empty iframe. The server returns a 303 to the configured frame service with the authorization request, state, nonce and PKCE challenge. Omit `prompt` and `method`. The usual callback checks still apply, including the issuer.
 5. The host callback sends `seer:ready` with the attempt to its own origin. The parent checks origin, frame window and attempt. The browser calls `/auth/complete` for the backend to verify the one-time result. Confirm the same public user through `/auth/session` before resuming the interrupted action.
 
 Use the CLI's offline frame check, then verify the provider binding and registration separately. Exercise missing registration, denial, cancellation, timeout, expired or repeated callbacks, and account switching. Keep the draft intact. Check protected routes after logout and revocation before claiming existing sessions have ended.

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 await mkdir('dist', { recursive: true })
 const lines = []
-for (const name of (await readdir('packages')).sort()) {
+const packages = await readdir('packages', { withFileTypes: true })
+for (const name of packages.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()) {
   const pkg = JSON.parse(await readFile('packages/' + name + '/package.json'))
   const [result] = JSON.parse(
     execFileSync(

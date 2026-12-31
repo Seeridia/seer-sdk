@@ -14,19 +14,52 @@ const widget = mountSignIn(document.getElementById('account'), { mode: 'popup', 
 defineSignIn() // <seer-sign-in mode="popup"></seer-sign-in>
 ```
 
-For a custom UI, import `createAuth`. Use `client.subscribe(render)`, `client.getSession()`, `client.signIn({returnTo:'/drafts'})`, `client.cancel()`, `client.signOut()` and `client.dispose()`. Inspect `getSnapshot()` for status, phase and optional public review reference. Default flow is a full-page redirect. The popup falls back to a full page unless `fallback:false` is set. Only a verified host session sets the authenticated state. Server routes still enforce authorization.
+For a custom UI, import `createAuth`. Use `client.subscribe(render)`, `client.getSession()`, `client.signIn({returnTo:'/drafts'})`, `client.cancel()`, `client.signOut()` and `client.dispose()`. Inspect `getSnapshot()` for status, phase and optional public review reference. Default flow is a full-page redirect. A generic popup can fall back to a full page unless `fallback:false` is set. Only a verified host session sets the authenticated state. Server routes still enforce authorization.
 
 中文 · 同源后端默认挂载于 `/auth`。使用 `locale: 'zh-CN'` 显示中文。可用 `--seer-accent`、`--seer-radius`、`--seer-accent-text` 自定义样式。登录回调必须由后端校验。
+
+## External shortcuts · Unreleased
+
+Use the matching backend. For a custom control, load the application's public connections **before** the click. Reuse one client and keep its cancel and session controls mounted.
+
+```js
+const { client } = widget
+const shortcuts = document.querySelector('#shortcuts')
+shortcuts.classList.add('seer-choices')
+try {
+  for (const { id, label } of await client.getConnections()) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'seer-button seer-secondary'
+    button.dataset.seerConnection = id
+    button.textContent = `Continue with ${label}`
+    button.onclick = () => client.signIn({ mode: 'popup', method: id, fallback: false })
+    shortcuts.append(button)
+  }
+} catch {
+  shortcuts.textContent = 'Shortcuts unavailable. Retry or use the main sign-in button.'
+}
+```
+
+The list comes from the same-origin `GET /auth/connections`. Hosted sign-in still works without a hint. Use `method: 'passkey'` for a native shortcut. For React, Vue and Svelte, pass the ID as the button's `method` prop. For example, use `<SignInButton mode="popup" method="google" />` only if Google is available. The custom element also accepts `method`. External popups stay on the page when blocked unless you explicitly set `fallback: true` in popup mode. The default widget offers a manual redirect after a blocked popup.
+
+中文 · 用 `client.getConnections()` 提前读取本站可用入口，点击时同步传入 `method: id` 打开弹窗。GitHub、Google 和学校等 OIDC 连接共用这一接口。只将名称作为文本显示。请按当前用户状态显隐快捷按钮，提供取消操作。
+
+Import `@seeridia/authority/style.css` with a bundler or serve `brand/google.png` relative to the stylesheet when copying it by hand. Follow [Google’s button guidelines](https://developers.google.com/identity/branding-guidelines) for custom styles.
+
+中文 · 用打包工具导入样式即可。手工复制样式表时，请在它的同级目录保留 `brand/google.png`，自定义按钮遵循 [Google 登录按钮规范](https://developers.google.com/identity/branding-guidelines)。
 
 ## Embedded sign-in
 
 The browser client, `mountSignIn`, `<seer-sign-in>` and framework buttons accept the `embedded` mode. Use the matching backend with `SEER_FRAME_ORIGIN` and a registered parent origin.
 
-Keep the article and draft mounted. The SDK opens a same-page dialog by default. For an inline frame, supply a dedicated DOM element as `container` to `mountSignIn` or `signIn`. Allow responsive width and up to 560 px height. Let the provider offer available methods inside the frame. Do not pass `method` or collect credentials on the host page.
+Keep the article and draft mounted. The SDK opens a same-page dialog by default. For an inline flow, supply a dedicated DOM element as `container` to `mountSignIn` or `signIn`. Allow responsive width and up to 560 px height. Keep credentials inside the issuer UI.
 
-The host callback's ready message only triggers a check. The client matches the origin, frame window and attempt, claims the result through `/auth/complete` and reads `/auth/session`. Resume only when the site session is authenticated. Keep cancel and retry accessible. Test keyboard focus after cancellation, timeout, denied access and an unregistered origin. If GitHub is unavailable in the frame, provide [account help](https://authority-docs.seeridia.top/en/identity/#availability).
+With the unreleased SDK, omit `method` to offer all available connections in a single chooser. “Use a SEER account” opens the original frame for local methods. An external choice opens a separate popup, as does an explicit external `method` on a user-activated embedded button. In embedded mode a blocked popup always leaves the page in place. Allow popups and retry or choose the SEER account. With no connections or a legacy 404 the SDK opens the frame directly. On other lookup failures retry after checking the host and client registration.
 
-中文 · 请保留草稿，在隔离页面中完成身份验证。收到通知后仍需确认本站会话。取消应回到登录按钮，超时或未确认时保留重试入口。
+The callback's ready message only triggers a check. For the frame the client matches the origin, window and attempt. Both flows claim the result through `/auth/complete` and read `/auth/session`. Resume only when the site's authenticated user matches the completion result. Keep cancellation and retry accessible. A cross-origin popup may need to be closed manually after cancellation. Test keyboard focus after cancellation, timeout, denied access and an unregistered origin.
+
+中文 · 同页模式只挂一个登录框。有连接时先选择「使用 SEER 账户」进入隔离框，或点击外部入口打开独立弹窗。列表为空或旧版返回 404 时直接进入隔离框。弹窗被拦截时留在本站，取消后恢复焦点并保留草稿。收到通知后还需核对本站会话中的用户，审核中或身份不一致时不要恢复业务操作。
 
 ### Layout and theme
 

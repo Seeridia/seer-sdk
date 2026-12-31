@@ -58,5 +58,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     target + '/style.css',
     await readFile(new URL(import.meta.resolve('@seeridia/authority/style.css'))),
   )
+  await mkdir(target + '/brand', { recursive: true })
+  await writeFile(
+    target + '/brand/google.png',
+    await readFile(new URL(import.meta.resolve('@seeridia/authority/brand/google.png'))),
+  )
   console.log('Serve ' + target + ' on the same origin as your backend.')
 }

@@ -1,6 +1,6 @@
 import * as oidc from 'openid-client'
 import { createHmac } from 'node:crypto'
-import { denied, unavailable, Failure } from './http.js'
+import { connectionId, denied, invalid, unavailable, Failure } from './http.js'
 
 async function discover(config) {
   const execute = [oidc.enableNonRepudiationChecks]
@@ -66,7 +66,40 @@ export function provider(config) {
     }))
   }
 
+  async function connections() {
+    const url = new URL('/api/v1/identity/connections', config.provider)
+    url.searchParams.set('client_id', config.clientId)
+    const response = await (config.fetch ?? fetch)(url.href, {
+      method: 'GET',
+      headers: { accept: 'application/json' },
+      redirect: 'manual',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    })
+    // Only older issuers lack this endpoint. An empty list explicitly disables shortcuts.
+    if (response.status === 404) return null
+    if ([400, 401, 403].includes(response.status)) throw denied()
+    if (response.status !== 200) throw unavailable()
+    const data = await response.json()
+    if (!Array.isArray(data?.connections)) throw unavailable()
+    const seen = new Set()
+    return data.connections.map(({ id, label }) => {
+      if (
+        !connectionId(id) || seen.has(id) ||
+        typeof label !== 'string' || !label.trim() || label.length > 64 || /[\p{Cc}\p{Cf}]/u.test(label)
+      )
+        throw unavailable()
+      seen.add(id)
+      return { id, label }
+    })
+  }
+
   async function begin(method, embedded) {
+    if (method && method !== 'passkey') {
+      const allowed = await connections()
+      if (allowed === null ? method !== 'github' : !allowed.some(({ id }) => id === method)) throw invalid()
+    }
     const connection = await client()
     const checks = {
       expectedState: (embedded ? 'frame.' : '') + oidc.randomState(),
@@ -139,5 +172,5 @@ export function provider(config) {
       throw unavailable()
     }
   }
-  return { begin, redeem }
+  return { begin, redeem, connections }
 }

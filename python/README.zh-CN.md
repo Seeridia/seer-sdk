@@ -120,7 +120,8 @@ auth = create_auth(store=SQLiteStore("sessions.sqlite"), authorize=authorize)
 
 | 接口 | 行为 |
 | --- | --- |
-| `POST /auth/login` | 可传站内路径 `returnTo`，默认 `/`。可选 `method=github` 或 `passkey`。新登录使原会话和旧事务失效，返回 303。 |
+| `GET /auth/connections` | 不接受查询参数。返回当前应用的公开连接，例如 `{"connections":[{"id":"campus","label":"学校账户"}]}`。 |
+| `POST /auth/login` | 可传站内路径 `returnTo`，默认 `/`。可选 `method` 为列表中的 ID 或 `passkey`。新登录使原会话和旧事务失效，返回 303。 |
 | `GET /auth/callback` | 成功与失败回调都要求精确匹配 `iss` 和浏览器绑定的单用 `state`。整页成功后回到站内路径，其余情况展示脱敏结果页。 |
 | `GET /auth/session` | 200 返回 `{"status":"anonymous"}` 或 `{"status":"authenticated","user":{...}}`。公开用户只含 `id`、`displayName` 及可选的 `username`、`avatarUrl`、`email`。 |
 | `POST /auth/complete` | 携带 `attempt`。等待中返回 202，成功返回 200 并设置会话 Cookie，待审核返回 403 和公开编号。成功后重读会话。 |
@@ -130,6 +131,10 @@ auth = create_auth(store=SQLiteStore("sessions.sqlite"), authorize=authorize)
 弹窗模式可直接使用浏览器 SDK。手工接入时，在登录表单附带新的 32 位小写十六进制随机 `attempt`。回调页只向 `seer.auth.<attempt>` 广播 `{type:"ready"}`。原窗口必须携带事务 Cookie 领取结果。通知丢失时可限时轮询，放弃时调用取消接口。弹窗回调本身不会创建会话。
 
 受保护 API 匿名时返回 401，拒绝时返回 403，无法验证时返回 503，正文为 `{"error":code}`。遇到 `attempt_expired` 或 `cancelled` 请重新登录。遇到 `verification_unavailable` 应隐藏受保护数据。会话探测不能代替资源授权。
+
+开发版可用 `await auth.get_connections()` 获取 `list[Connection]` 来渲染快捷按钮。后端会复核列表，再把选中的 ID 传给 `seer_method`。显式空列表表示禁用全部外部快捷登录。旧版返回 404 时，公开列表为空，原有 GitHub 提示仍可用。查询被拒绝或返回格式异常时抛出 `AuthError`。避免写死入口或跨应用复用缓存。
+
+同页模式下，选择 SEER 账户才提交 `mode=embedded`，不传 `method`。外部入口打开独立弹窗，传连接 ID，省略 `mode`。旧版后端或身份中心没有列表接口时直接打开原登录框。保留草稿，弹窗受阻时留在当前页面，完成后核对本站会话与领取结果中的用户 ID。
 
 ## 部署边界
 

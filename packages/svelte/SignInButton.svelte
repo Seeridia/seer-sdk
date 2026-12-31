@@ -1,7 +1,7 @@
 <script>
   import { getDefaultAuth, loginLabel } from '@seeridia/authority'
   import { onMount } from 'svelte'
-  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, layout, theme, container, fallback=true, children } = $props()
+  let { client = getDefaultAuth(), mode = 'redirect', locale = 'en', returnTo, method, layout, theme, container, fallback, children } = $props()
   let state = $state(client.getSnapshot())
   onMount(() => {
     const stop=client.subscribe(next=>{state=next})
@@ -23,7 +23,7 @@
    disabled={['checking','cancelling','redirecting','signing-out'].includes(state.phase)}>
    {#if state.phase==='waiting'}{locale.startsWith('zh')?'取消登录':'Cancel sign-in'}
    {:else if children}{@render children()}
-   {:else}{loginLabel(['blocked','unconfirmed'].includes(state.phase)?state:{phase:'idle'},locale)}{/if}
+   {:else}{loginLabel(['blocked','unconfirmed'].includes(state.phase)?state:{phase:'idle'},locale,mode)}{/if}
  </button>
- <span role="status">{state.phase==='idle'?'':[loginLabel(state,locale),state.reference].filter(Boolean).join(' · ')}</span>
+ <span role="status">{state.phase==='idle'?'':[loginLabel(state,locale,mode),state.reference].filter(Boolean).join(' · ')}</span>
 </form>

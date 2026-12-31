@@ -78,6 +78,20 @@
 }
 .seer-dialog .seer-frame { filter: drop-shadow(0 16px 32px #10193622); }
 .seer-dialog[open] { display: flex; flex-direction: column; }
+.seer-choices {
+  margin-inline: auto;
+  max-height: calc(100dvh - 84px);
+  flex-wrap: nowrap;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.seer-choices .seer-button { flex: none; white-space: normal; }
+.seer-dialog .seer-choices[data-seer-layout="borderless"] {
+  background: var(--seer-surface, Canvas);
+  padding: 1rem;
+  border-radius: 1rem;
+}
 .seer-dismiss {
   display: block;
   order: 1;
@@ -125,4 +139,24 @@
   .seer-dialog { width: 100%; max-width: 100%; max-height: 100dvh; margin: auto auto 0; }
   .seer-dialog .seer-frame { border-radius: 18px 18px 0 0; }
   .seer-dismiss { margin: 4px auto max(8px, env(safe-area-inset-bottom)); }
+}
+
+/* Official mark and light button. https://developers.google.com/identity/branding-guidelines */
+.seer-choices .seer-button[data-seer-connection="google"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 12px;
+  color: #1f1f1f;
+  background: #fff;
+  border: 1px solid #747775;
+  font: 500 14px/20px "Google Sans", system-ui, sans-serif;
+}
+.seer-choices [data-seer-connection="google"]::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: url("./brand/google.png") center / contain no-repeat;
 }

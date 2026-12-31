@@ -89,12 +89,12 @@ export function SignInButton({
           ? '取消登录'
           : 'Cancel sign-in'
         : (children ??
-            loginLabel(['blocked', 'unconfirmed'].includes(state.phase) ? state : { phase: 'idle' }, locale)),
+            loginLabel(['blocked', 'unconfirmed'].includes(state.phase) ? state : { phase: 'idle' }, locale, mode)),
     ),
     h(
       'span',
       { role: 'status' },
-      state.phase !== 'idle' && [loginLabel(state, locale), state.reference].filter(Boolean).join(' · '),
+      state.phase !== 'idle' && [loginLabel(state, locale, mode), state.reference].filter(Boolean).join(' · '),
     ),
   )
 }

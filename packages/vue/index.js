@@ -33,7 +33,7 @@ const props = {
   locale: String,
   method: String,
   returnTo: String,
-  fallback: { type: Boolean, default: true },
+  fallback: { type: Boolean, default: undefined },
 }
 export const SignInButton = {
   name: 'SignInButton',
@@ -73,6 +73,7 @@ export const SignInButton = {
                   loginLabel(
                     ['blocked', 'unconfirmed'].includes(s.value.phase) ? s.value : { phase: 'idle' },
                     p.locale,
+                    p.mode,
                   )),
           ),
           h(
@@ -80,7 +81,7 @@ export const SignInButton = {
             { role: 'status' },
             s.value.phase === 'idle'
               ? ''
-              : [loginLabel(s.value, p.locale), s.value.reference].filter(Boolean).join(' · '),
+              : [loginLabel(s.value, p.locale, p.mode), s.value.reference].filter(Boolean).join(' · '),
           ),
         ],
       )

@@ -44,13 +44,15 @@ npx create-authority mcp config
 
 ## 同页登录
 
+**开发版** · [浏览器 SDK](packages/browser#embedded-sign-in) 在同一个登录框中提供 SEER 账户和应用允许的外部入口。点击 GitHub、Google 或学校 OIDC 入口才会打开独立弹窗。自定义快捷按钮可调用 `client.getConnections()`。Node.js、Python 和旧版兼容行为见[同源协议](contracts/host.md#application-connections)。
+
 使用同一版浏览器组件、服务端和支持同页登录的身份中心。登记精确的父页面来源和回调地址，应用后端的 `SEER_FRAME_ORIGIN` 只填一个独立 HTTPS 来源。私网应用必须选私网登录框，公网登录框不能提供私网证明。详见[服务端检查清单](packages/server#embedded-sign-in)。
 
 使用 CLI 的 `--frontend` 选择 HTML、React、Vue 或 Svelte，`--framework` 选择后端，`--embedded` 启用同页登录示例。注入环境变量后，运行 CLI 的 `doctor --offline --embedded` 检查服务端配置。
 
 从 0.4.0 起，登录组件支持 `layout` 和 `theme`。独立卡片用 `full`，窄栏用 `compact`，已有容器用 `borderless`。主题可选 `auto`、`light`、`dark`。这些选项只控制宿主页的组件，跨域登录框由身份中心渲染。使用 0.3.0 时请省略这两个参数。
 
-让文章和草稿留在原页，只在隔离页面中选择登录方式并验证身份。若当前浏览器无法在页内使用 GitHub，提供[登录原账户的帮助](https://authority-docs.seeridia.top/identity/#availability)。取消后检查草稿和焦点，超时或结果未确认时重新读取本站会话。
+让文章和草稿留在原页，只在隔离页面中输入 SEER 凭据。若快捷入口不可用，提供[登录原账户的帮助](https://authority-docs.seeridia.top/identity/#availability)。弹窗受阻时允许原地重试。取消后检查草稿和焦点，超时或结果未确认时重新读取本站会话。
 
 开发和生产环境分别验证允许、拒绝、换号、退出和撤权。用受保护接口核对结果。已禁止新登录时，现有会话是否失效仍需应用确认。
 

@@ -4,6 +4,13 @@
  */
 const initial = Object.freeze({ status: 'loading', user: null, phase: 'idle' })
 const anonymous = { status: 'anonymous', user: null }
+const reserved = new Set([
+  'passkey', 'password', 'credential', 'email', 'qq', 'factor', 'connections',
+  'sign-in', 'sign-up', 'clear-preference', 'complete-login', 'change-password',
+  'inspect-email', 'change-email', 'cancel-change', 'confirm-change', 'forgot-password',
+  'reset-password', 'verify-email',
+])
+const connectionId = (id) => typeof id === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(id) && !reserved.has(id)
 const safePath = (path) =>
   typeof path === 'string' &&
   /^\/(?![\\/])/.test(path) &&
@@ -42,8 +49,8 @@ function locationPath(to) {
 }
 function payload(options) {
   const result = { returnTo: locationPath(options.returnTo) }
-  if (options.method) {
-    if (!['github', 'passkey'].includes(options.method)) throw new Error('invalid_login_method')
+  if (options.method !== undefined) {
+    if (options.method !== 'passkey' && !connectionId(options.method)) throw new Error('invalid_login_method')
     result.method = options.method
   }
   return result
@@ -98,7 +105,7 @@ export function createAuth(options = {}) {
         signal: controller.signal,
         keepalive,
       })
-      if (res.status === 204) return { res, data: null }
+      if (res.status === 204 || (path === 'connections' && res.status === 404)) return { res, data: null }
       if (!res.headers.get('content-type')?.toLowerCase().includes('application/json'))
         throw Error('invalid_response')
       return { res, data: await res.json() }
@@ -107,10 +114,27 @@ export function createAuth(options = {}) {
       inflight.delete(controller)
     }
   }
+  async function getConnections() {
+    if (disposed) throw Error('disposed')
+    const { res, data } = await request('connections')
+    if (res.status === 404) return []
+    if (res.status !== 200 || !Array.isArray(data?.connections)) throw Error('connections_unavailable')
+    const seen = new Set()
+    return data.connections.map((entry) => {
+      const { id, label } = entry ?? {}
+      if (
+        !connectionId(id) || seen.has(id) ||
+        typeof label !== 'string' || !label.trim() || label.length > 64 || /[\p{Cc}\p{Cf}]/u.test(label)
+      )
+        throw Error('invalid_connections')
+      seen.add(id)
+      return Object.freeze({ id, label })
+    })
+  }
   let read, frameOrigin
-  function refresh() {
-    if (read?.seq === sequence) return read.promise
-    const promise = loadSession()
+  function refresh(expected) {
+    if (!expected && read?.seq === sequence) return read.promise
+    const promise = loadSession(expected)
     const pending = { seq: sequence, promise }
     read = pending
     const clearRead = () => {
@@ -122,6 +146,7 @@ export function createAuth(options = {}) {
   async function loadSession(expected) {
     if (disposed) return state
     const seq = ++sequence
+    const phase = state.phase
     try {
       const { res, data } = await request('session')
       if (!res.ok) throw Error('session_unavailable')
@@ -133,11 +158,13 @@ export function createAuth(options = {}) {
         } else
           set({
             ...result,
-            ...(current ? {} : { phase: expected ? 'signed-in' : 'idle', reference: undefined }),
+            // A chooser can be cancelled while the first session read is still in flight.
+            ...(current || state.phase !== phase ? {} : { phase: expected ? 'signed-in' : 'idle', reference: undefined }),
           })
       }
     } catch {
-      if (seq === sequence) set({ status: 'unavailable', user: null, phase: 'unavailable' })
+      if (seq === sequence)
+        set({ status: 'unavailable', user: null, ...(state.phase === phase ? { phase: 'unavailable' } : {}) })
     }
     return state
   }
@@ -156,22 +183,26 @@ export function createAuth(options = {}) {
     clearTimeout(item.timer)
     clearTimeout(item.deadline)
     item.channel?.close()
-    if (item.frame) {
-      window.removeEventListener('message', item.onMessage)
-      item.dialog?.close()
-      item.dialog?.remove()
-      item.frame.remove()
-      if (restore) restoreFocus(item)
-      return
-    }
+    if (item.onMessage) window.removeEventListener('message', item.onMessage)
+    item.dialog?.close()
+    item.dialog?.remove()
+    item.choices?.remove()
+    item.frame?.remove()
     try {
-      item.popup.close()
+      item.popup?.close()
     } catch {}
+    if (restore) restoreFocus(item)
   }
   async function cancel(phase = 'cancelled') {
     if (!current) return state
     const item = current
     clear(item, false)
+    // Choosing a method does not issue a transaction or change the site session.
+    if (!item.id) {
+      set({ phase })
+      restoreFocus(item)
+      return state
+    }
     const seq = ++sequence
     set({ phase: 'cancelling' })
     try {
@@ -192,7 +223,7 @@ export function createAuth(options = {}) {
     try {
       const { res, data } = await request('complete', { attempt: item.id })
       if (current !== item) return
-      if (item.frame && Date.now() >= item.expires) return cancel('expired')
+      if (Date.now() >= item.expires) return cancel('expired')
       if (res.status === 202 || (res.status === 404 && Date.now() - item.created < 4000)) {
         if (item.popup?.closed && Date.now() - item.created > 2000 && ++item.closed >= 3) return cancel()
         return
@@ -201,13 +232,13 @@ export function createAuth(options = {}) {
       sequence++
       if (res.status === 200 && data?.status === 'authenticated') {
         // Only our own host session proves completion, regardless of the notification.
-        sequence++
         set({ phase: 'checking', status: 'loading', user: null })
         if (typeof data.user?.id !== 'string' || !data.user.id) {
           set({ phase: 'unconfirmed', status: 'unavailable', user: null })
           return
         }
-        await loadSession(data.user.id)
+        await refresh(data.user.id)
+        restoreFocus(item)
       } else if (
         res.status === 403 &&
         data?.status === 'review' &&
@@ -235,71 +266,91 @@ export function createAuth(options = {}) {
         )
     }
   }
-  function signIn(config = {}) {
-    if (disposed || current || ['checking', 'cancelling', 'redirecting', 'signing-out'].includes(state.phase))
-      return
-    const opts = { ...options, ...config }
-    // Server-rendered initial sessions can skip the first browser session read.
-    if (opts.mode === 'embedded' && frameOrigin === undefined) {
-      const pending = refresh()
-      const seq = sequence
-      void pending.then(() => {
-        if (seq === sequence && frameOrigin !== undefined) signIn(config)
-      })
-      return
-    }
-    const fields = payload(opts)
-    const action = new URL(basePath + '/login', location.origin).href
+  function waitForResult(item, delay) {
     sequence++
-    const redirect = () => {
-      set({ phase: 'redirecting', reference: undefined })
-      submit(action, fields, document)
+    item.created = Date.now()
+    item.expires = item.created + timeout
+    clearTimeout(item.deadline)
+    item.deadline = setTimeout(() => {
+      if (item === current) void cancel('expired')
+    }, timeout)
+    item.timer = setTimeout(() => check(item), delay)
+    set({ phase: 'waiting', reference: undefined })
+  }
+  function popup(action, fields, trigger, fallback) {
+    let child
+    const item = { trigger, delay: 350, closed: 0 }
+    current = item
+    try {
+      if (!window.isSecureContext) throw Error('popup_unavailable')
+      const id = window.crypto.randomUUID().replaceAll('-', '')
+      child = window.open('about:blank', '_blank', 'popup,width=520,height=720')
+      if (!child || child.closed) throw Error('popup_blocked')
+      item.popup = child
+      child.opener = null
+      item.id = id
+      if (typeof BroadcastChannel === 'function') {
+        try {
+          item.channel = new BroadcastChannel('seer.auth.' + id)
+          item.channel.onmessage = (event) => {
+            if (event.data?.type === 'ready') void check(item)
+          }
+        } catch {}
+      }
+      submit(action, { ...fields, attempt: id }, child.document)
+      waitForResult(item, 600)
+    } catch {
+      clear(item)
+      if (fallback) fallback()
+      else set({ phase: 'blocked', reference: undefined })
     }
-    if (opts.mode === 'embedded') {
-      const frame = document.createElement('iframe')
-      const zh = (opts.locale || document.documentElement.lang).startsWith('zh')
-      const trigger = document.activeElement
-      let dialog
+  }
+  async function embedded(opts, action, fields, trigger) {
+    const item = { trigger, delay: 450 }
+    current = item
+    const zh = (opts.locale || document.documentElement.lang).toLowerCase().startsWith('zh')
+    const title = zh ? '使用 SEER 登录' : 'Sign in with SEER'
+    function show(content) {
+      if (opts.container) return opts.container.append(content)
+      if (item.dialog) return item.dialog.append(content)
+      const dialog = document.createElement('dialog')
+      item.dialog = dialog
+      dialog.className = 'seer-dialog'
+      if (opts.theme) dialog.dataset.seerTheme = opts.theme
+      if (opts.layout) dialog.dataset.seerLayout = opts.layout
+      dialog.setAttribute('aria-label', title)
+      const close = document.createElement('button')
+      close.type = 'button'
+      close.className = 'seer-dismiss'
+      close.textContent = zh ? '取消登录' : 'Cancel sign-in'
+      close.onclick = () => void cancel()
+      dialog.oncancel = (e) => {
+        e.preventDefault()
+        void cancel()
+      }
+      dialog.append(close, content)
+      document.body.append(dialog)
+      dialog.showModal()
+    }
+    function fail() {
+      if (current !== item) return
+      clear(item)
+      set({ phase: 'unavailable' })
+    }
+    function openFrame() {
+      if (current !== item || item.id) return
       try {
-        if (fields.method || !window.isSecureContext) throw Error('embedded_unavailable')
+        item.choices?.remove()
         const id = window.crypto.randomUUID().replaceAll('-', '')
+        const frame = document.createElement('iframe')
+        item.id = id
+        item.frame = frame
         frame.className = 'seer-frame'
-        frame.title = zh ? '使用 SEER 登录' : 'Sign in with SEER'
+        frame.title = title
         frame.allow = `publickey-credentials-get ${frameOrigin}; publickey-credentials-create 'none'`
         frame.width = '100%'
         frame.height = '560'
-        if (opts.container) {
-          opts.container.append(frame)
-        } else {
-          dialog = document.createElement('dialog')
-          dialog.className = 'seer-dialog'
-          if (opts.theme) dialog.dataset.seerTheme = opts.theme
-          if (opts.layout) dialog.dataset.seerLayout = opts.layout
-          dialog.setAttribute('aria-label', frame.title)
-          const close = document.createElement('button')
-          close.type = 'button'
-          close.className = 'seer-dismiss'
-          close.textContent = zh ? '取消登录' : 'Cancel sign-in'
-          close.onclick = () => void cancel()
-          dialog.oncancel = (e) => {
-            e.preventDefault()
-            void cancel()
-          }
-          dialog.append(close, frame)
-          document.body.append(dialog)
-          dialog.showModal()
-        }
-        const created = Date.now()
-        const item = {
-          id,
-          frame,
-          dialog,
-          trigger,
-          created,
-          expires: created + timeout,
-          delay: 450,
-          busy: false,
-        }
+        show(frame)
         item.onMessage = (event) => {
           if (
             event.origin === location.origin &&
@@ -309,59 +360,77 @@ export function createAuth(options = {}) {
           )
             void check(item)
         }
-        current = item
         window.addEventListener('message', item.onMessage)
         submit(action, { ...fields, mode: 'embedded', attempt: id }, frame.contentDocument)
-        item.deadline = setTimeout(() => {
-          if (current === item) void cancel('expired')
-        }, timeout)
-        item.timer = setTimeout(() => check(item), 1000)
-        set({ phase: 'waiting', reference: undefined })
+        waitForResult(item, 1000)
       } catch {
-        if (current) clear(current)
-        frame.remove()
-        dialog?.remove()
-        set({ phase: 'unavailable' })
+        fail()
       }
+    }
+    try {
+      if (fields.method || !window.isSecureContext) throw Error('embedded_unavailable')
+      item.deadline = setTimeout(() => {
+        if (item === current) void cancel('expired')
+      }, timeout)
+      set({ phase: 'waiting', reference: undefined })
+      // SSR may have supplied a session without the exact frame origin header.
+      const [connections] = await Promise.all([getConnections(), frameOrigin === undefined && refresh()])
+      if (current !== item) return
+      if (frameOrigin === undefined) return fail()
+      if (!connections.length) return openFrame()
+      const choices = document.createElement('div')
+      item.choices = choices
+      choices.className = 'seer-card seer-choices'
+      if (opts.theme) choices.dataset.seerTheme = opts.theme
+      if (opts.layout) choices.dataset.seerLayout = opts.layout
+      const heading = document.createElement('strong')
+      heading.textContent = zh ? '选择登录方式' : 'Choose how to sign in'
+      choices.append(heading)
+      const account = document.createElement('button')
+      account.type = 'button'
+      account.className = 'seer-button'
+      account.textContent = zh ? '使用 SEER 账户' : 'Use a SEER account'
+      account.onclick = openFrame
+      choices.append(account)
+      for (const { id, label } of connections) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'seer-button seer-secondary'
+        button.dataset.seerConnection = id
+        button.textContent = zh ? `使用 ${label} 继续` : `Continue with ${label}`
+        button.onclick = () => {
+          if (current !== item || item.id) return
+          // Keep user activation. No iframe or transaction has started yet.
+          clear(item, false)
+          popup(action, { ...fields, method: id }, trigger)
+        }
+        choices.append(button)
+      }
+      show(choices)
+      account.focus({ preventScroll: true })
+    } catch {
+      fail()
+    }
+  }
+  function signIn(config = {}) {
+    if (disposed || current || ['checking', 'cancelling', 'redirecting', 'signing-out'].includes(state.phase))
+      return
+    const opts = { ...options, ...config }
+    const fields = payload(opts)
+    const action = new URL(basePath + '/login', location.origin).href
+    const trigger = globalThis.document?.activeElement
+    if (opts.mode === 'embedded' && !connectionId(fields.method)) {
+      void embedded(opts, action, fields, trigger)
       return
     }
-    if (opts.mode !== 'popup') return redirect()
-    let popup
-    try {
-      if (!window.isSecureContext || !window.crypto.randomUUID) throw Error('popup_unavailable')
-      const id = window.crypto.randomUUID().replaceAll('-', '')
-      popup = window.open('about:blank', '_blank', 'popup,width=520,height=720')
-      if (!popup || popup.closed) throw Error('popup_blocked')
-      popup.opener = null
-      const item = {
-        id,
-        popup,
-        created: Date.now(),
-        expires: Date.now() + timeout,
-        busy: false,
-        delay: 350,
-        closed: 0,
-      }
-      current = item
-      if (typeof BroadcastChannel === 'function') {
-        try {
-          item.channel = new BroadcastChannel('seer.auth.' + id)
-          item.channel.onmessage = (event) => {
-            if (event.data?.type === 'ready') void check(item)
-          }
-        } catch {}
-      }
-      submit(action, { ...fields, attempt: id }, popup.document)
-      item.timer = setTimeout(() => check(item), 600)
-      set({ phase: 'waiting', reference: undefined })
-    } catch {
-      if (current) clear(current)
-      try {
-        popup?.close()
-      } catch {}
-      if (opts.fallback === false) set({ phase: 'blocked' })
-      else redirect()
+    const redirect = () => {
+      sequence++
+      set({ phase: 'redirecting', reference: undefined })
+      submit(action, fields, document)
     }
+    if (opts.mode !== 'popup' && opts.mode !== 'embedded') return redirect()
+    const allowRedirect = opts.mode === 'popup' && (opts.fallback ?? !connectionId(fields.method))
+    popup(action, fields, trigger, allowRedirect ? redirect : undefined)
   }
   async function signOut() {
     if (disposed) return state
@@ -397,7 +466,8 @@ export function createAuth(options = {}) {
     signIn,
     signOut,
     cancel: () => cancel(),
-    getSession: refresh,
+    getSession: () => refresh(),
+    getConnections,
     getSnapshot: () => state,
     getServerSnapshot: () => serverSnapshot,
     subscribe,
@@ -410,7 +480,7 @@ export function getDefaultAuth() {
   if (typeof window === 'undefined') return createAuth()
   return (browserInstance ??= createAuth())
 }
-export function loginLabel(state, locale = 'en') {
+export function loginLabel(state, locale = 'en', mode) {
   const zh = locale.toLowerCase().startsWith('zh')
   const labels = {
     idle: ['Sign in with SEER', '使用 SEER 登录'],
@@ -419,7 +489,9 @@ export function loginLabel(state, locale = 'en') {
     cancelled: ['Sign-in cancelled', '已取消登录'],
     cancelling: ['Cancelling…', '正在取消…'],
     redirecting: ['Opening SEER…', '正在打开 SEER…'],
-    blocked: ['Continue in this window', '改在当前窗口登录'],
+    blocked: mode === 'embedded'
+      ? ['Popup blocked. Try again.', '弹窗被拦截，请重试']
+      : ['Continue in this window', '改在当前窗口登录'],
     expired: ['This sign-in request expired. Try again.', '登录请求已过期，请重试。'],
     unavailable: ['Sign-in unavailable. Try again.', '登录暂时不可用，请重试'],
     unconfirmed: ['Recheck sign-in status', '重新检查登录状态'],
@@ -462,7 +534,7 @@ export function mountSignIn(host, opts = {}) {
     button.disabled = busy || waiting || state.status === 'loading'
     button.toggleAttribute('data-seer-plain', auth || state.phase === 'unconfirmed')
     if (state.phase === 'blocked' || state.phase === 'unconfirmed')
-      button.textContent = loginLabel(state, opts.locale)
+      button.textContent = loginLabel(state, opts.locale, opts.mode)
     secondary.hidden = !waiting
     secondary.textContent = zh ? '取消登录' : 'Cancel sign-in'
     status.textContent =
@@ -470,7 +542,7 @@ export function mountSignIn(host, opts = {}) {
         ? auth
           ? state.user.displayName
           : ''
-        : [loginLabel(state, opts.locale), state.reference].filter(Boolean).join(' · ')
+        : [loginLabel(state, opts.locale, opts.mode), state.reference].filter(Boolean).join(' · ')
     opts.onChange?.(state)
   }
   button.onclick = () => {
@@ -502,6 +574,7 @@ export function defineSignIn(tag = 'seer-sign-in') {
         if (!this.widget)
           this.widget = mountSignIn(this, {
             mode: ['popup','embedded'].includes(this.getAttribute('mode')) ? this.getAttribute('mode') : 'redirect',
+            method: this.getAttribute('method') ?? undefined,
             layout: this.getAttribute('layout') || undefined,
             theme: this.getAttribute('theme') || undefined,
             locale: this.lang || this.ownerDocument.documentElement.lang,

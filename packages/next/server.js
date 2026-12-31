@@ -24,6 +24,7 @@ export function createAuth(options = {}) {
   }
   return {
     handlers: { GET: handle, POST: handle },
+    getConnections: () => server().getConnections(),
     getSession: async (request) => server().getSession(request ?? (await currentRequest())),
     guard: async (request, policy) => server().guard(request ?? (await currentRequest()), policy),
   }

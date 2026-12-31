@@ -25,6 +25,10 @@ def browser_app(port, bundle):
     # Give the fixture its own browser origin and cookie jar in this subprocess.
     oidc.ISSUER = f"http://localhost:{port}/api/auth"
     issuer = oidc.Issuer(RSAKey.generate_key(2048, {"kid": "one", "alg": "RS256", "use": "sig"}))
+    issuer.connections = httpx.Response(
+        200,
+        json={"connections": [{"id": "github", "label": "GitHub"}, {"id": "google", "label": "Google"}]},
+    )
     auth = oidc.configure(issuer, MemoryStore(), app_url=site, scopes=["profile", "email"])
     app = build_app(auth)
 
@@ -39,7 +43,7 @@ def browser_app(port, bundle):
     @app.api_route("/api/auth/oauth2/authorize", methods=["GET", "POST"])
     async def consent(request: Request):
         params = request.query_params
-        if params.get("redirect_uri") != callback or params.get("seer_method") != "github":
+        if params.get("redirect_uri") != callback or params.get("seer_method") not in ("github", "google"):
             raise HTTPException(400)
         if request.method == "GET":
             return HTMLResponse(

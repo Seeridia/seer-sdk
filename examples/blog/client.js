@@ -5,6 +5,7 @@ const feedback = get('#feedback')
 let owner
 const { client } = mountSignIn(get('#account'), {
   mode: 'popup',
+  fallback: false,
   locale: 'zh-CN',
   onChange: (s) => {
     get('#options').hidden = !!s.user || s.phase === 'waiting'
@@ -16,7 +17,21 @@ const { client } = mountSignIn(get('#account'), {
     get('#save').disabled = !owner
   },
 })
-get('#github').onclick = () => client.signIn({ mode: 'popup', method: 'github' })
+async function shortcuts() {
+  const host = get('#connections')
+  try {
+    for (const { id, label } of await client.getConnections()) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = `使用 ${label} 继续`
+      button.onclick = () => client.signIn({ mode: 'popup', method: id })
+      host.append(button)
+    }
+  } catch {
+    host.textContent = '暂时无法加载快捷登录方式。'
+  }
+}
+void shortcuts()
 get('#redirect').onclick = () => client.signIn({ mode: 'redirect' })
 get('#save').onclick = async () => {
   const original = owner,

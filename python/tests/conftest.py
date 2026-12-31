@@ -5,7 +5,7 @@ import base64
 import hashlib
 import secrets
 import time
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
 
 import httpx
 import pytest
@@ -52,6 +52,7 @@ class Issuer:
         }
         self.codes = {}
         self.claims = {}
+        self.connections = httpx.Response(404)
         self.token_fields = {}
         self.omit = None
         self.calls = []
@@ -80,6 +81,10 @@ class Issuer:
         self.calls.append(url)
         if self.fail and url.endswith(self.fail):
             return httpx.Response(503, text="sensitive upstream detail")
+        if url == urljoin(ISSUER, f"/api/v1/identity/connections?client_id={CLIENT}"):
+            assert request.method == "GET"
+            assert "authorization" not in request.headers and "cookie" not in request.headers
+            return self.connections
         if url == ISSUER + "/.well-known/openid-configuration":
             return httpx.Response(200, json=self.metadata)
         if url == ISSUER + "/jwks":

@@ -26,6 +26,8 @@ export type Snapshot = Readonly<
     { status: 'authenticated'; user: User } | { status: 'anonymous' | 'loading' | 'unavailable'; user: null }
   ) & { phase: Phase; reference?: string }
 >
+/** Public, per-application login option. An id is not an issuer URL. */
+export type Connection = Readonly<{ id: string; label: string }>
 export interface SignInOptions {
   mode?: 'popup' | 'redirect' | 'embedded'
   /** Mount inline instead of using the in-page dialog. */
@@ -35,7 +37,8 @@ export interface SignInOptions {
   layout?: 'full' | 'compact' | 'borderless'
   theme?: 'light' | 'dark' | 'auto'
   returnTo?: string
-  method?: 'github' | 'passkey'
+  /** 'passkey' or a connection id such as 'github', 'google' or 'campus'. */
+  method?: string
   fallback?: boolean
 }
 export interface AuthOptions extends SignInOptions {
@@ -49,6 +52,7 @@ export interface BrowserAuth {
   signOut(): Promise<Snapshot>
   cancel(): Promise<Snapshot>
   getSession(): Promise<Snapshot>
+  getConnections(): Promise<Connection[]>
   getSnapshot(): Snapshot
   getServerSnapshot(): Snapshot
   subscribe(fn: (state: Snapshot) => void): () => void
@@ -62,7 +66,7 @@ export interface WidgetOptions extends AuthOptions {
 }
 export function createAuth(options?: AuthOptions): BrowserAuth
 export function getDefaultAuth(): BrowserAuth
-export function loginLabel(state: Pick<Snapshot, 'phase'>, locale?: string): string
+export function loginLabel(state: Pick<Snapshot, 'phase'>, locale?: string, mode?: SignInOptions['mode']): string
 export function mountSignIn(
   host: HTMLElement,
   options?: WidgetOptions,

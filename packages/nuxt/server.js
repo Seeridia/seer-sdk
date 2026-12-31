@@ -24,6 +24,7 @@ export function createAuth(options = {}) {
     handler: defineEventHandler(async (event) =>
       sendWebResponse(event, await auth().handle(configuredRequest(event))),
     ),
+    getConnections: () => auth().getConnections(),
     getSession: (event) => auth().getSession(headerRequest(event)),
     guard: async (event, policy) => auth().guard(headerRequest(event), policy),
   }

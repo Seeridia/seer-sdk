@@ -118,7 +118,8 @@ Set `base_path="/api/auth"` on the server and the corresponding `basePath` in th
 
 | Endpoint | Behavior |
 | --- | --- |
-| `POST /auth/login` | Optional local `returnTo` (default `/`) and `method=github` or `passkey`. A new login invalidates previous local access and pending work. Returns 303. |
+| `GET /auth/connections` | No query parameters. Returns `{"connections":[{"id":"campus","label":"Campus"}]}` for the configured application. |
+| `POST /auth/login` | Optional local `returnTo` (default `/`) and `method` (a listed ID or `passkey`). A new login invalidates previous local access and pending work. Returns 303. |
 | `GET /auth/callback` | Requires exact `iss` on success and error and a browser-bound single-use `state`. Redirects to the local destination or returns a sanitized result page. |
 | `GET /auth/session` | 200 with `{"status":"anonymous"}` or `{"status":"authenticated","user":{...}}`. The profile has `id`, `displayName` and optional `username`, `avatarUrl`, `email`. |
 | `POST /auth/complete` | Accepts `attempt`. Returns 202 pending, 200 authenticated with a session cookie, 403 review with a public reference, or an error. Re-read the session after success. |
@@ -128,6 +129,10 @@ Set `base_path="/api/auth"` on the server and the corresponding `basePath` in th
 For a popup, use the SDK browser package or send a fresh random 32-character lowercase hexadecimal `attempt` in the login form. The callback broadcasts only `{type:"ready"}` on `seer.auth.<attempt>`. The opener can also poll completion with a bounded timeout and cancel on abort. The callback never establishes a popup session. The browser must hold the transaction cookie to collect the result.
 
 API guards return `{"error":code}` with 401 for anonymous, 403 for denied or 503 for a failed check. Start over after `attempt_expired` or `cancelled`. Hide protected content on `verification_unavailable`. A session probe is separate from resource authorization.
+
+In the unreleased SDK, `await auth.get_connections()` returns a `list[Connection]` for server-rendered controls. The host rechecks the list before passing a shortcut as `seer_method`. An explicit empty list disables all external shortcuts. A legacy 404 keeps explicit GitHub requests working and returns an empty public list. A denied or malformed response raises `AuthError`. Do not hard-code or cache shortcuts across applications.
+
+The embedded chooser sends `mode=embedded` only for a SEER account, without a method. An external selection uses a popup with the chosen ID and no mode field. A missing list on an older host or issuer opens the original frame directly. Keep drafts mounted, handle blocked popups in place and compare the session user ID with the completion user ID.
 
 ## Deployment boundaries
 

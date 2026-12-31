@@ -6,6 +6,7 @@ import json
 import re
 import secrets
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, TypeGuard
 from urllib.parse import urlsplit
@@ -20,7 +21,7 @@ from joserfc import jwt
 from joserfc.errors import JoseError
 from joserfc.jwk import KeySet
 
-from .models import AuthError, Flow, User
+from .models import AuthError, Connection, Flow, User, connection_id
 
 
 def origin(url: str, *, demo: bool = False) -> str:
@@ -73,9 +74,53 @@ class Provider:
             raise AuthError()
         return url
 
+    async def connections(self) -> list[Connection] | None:
+        endpoint = origin(self.issuer, demo=self.issuer.startswith("http://"))
+        with anyio.fail_after(8):
+            async with self._client() as client:
+                response = await client.get(
+                    endpoint + "/api/v1/identity/connections",
+                    params={"client_id": self.client_id},
+                    headers={"Accept": "application/json", "Cache-Control": "no-store"},
+                )
+        # Missing on legacy issuers. An empty list explicitly disables shortcuts.
+        if response.status_code == 404:
+            return None
+        if response.status_code in (400, 401, 403):
+            raise AuthError("access_denied")
+        entries = _object(response).get("connections")
+        if not isinstance(entries, list):
+            raise AuthError()
+        result: list[Connection] = []
+        seen = set[str]()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise AuthError()
+            name, label = entry.get("id"), entry.get("label")
+            if (
+                not isinstance(name, str)
+                or not connection_id(name)
+                or name in seen
+                or not isinstance(label, str)
+                or not label.strip()
+                or len(label) > 64
+                or any(unicodedata.category(char) in ("Cc", "Cf") for char in label)
+            ):
+                raise AuthError()
+            seen.add(name)
+            result.append({"id": name, "label": label})
+        return result
+
     async def begin(
         self, state: str, return_to: str, attempt: str | None, method: str | None
     ) -> tuple[str, Flow]:
+        if method and method != "passkey":
+            entries = await self.connections()
+            allowed = method == "github" if entries is None else any(
+                entry["id"] == method for entry in entries
+            )
+            if not allowed:
+                raise AuthError("invalid_request")
         discovery = self.issuer.rstrip("/") + "/.well-known/openid-configuration"
         with anyio.fail_after(8):
             async with self._client() as client:

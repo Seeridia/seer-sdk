@@ -1,6 +1,7 @@
 import type { DefineComponent, Plugin, Ref } from 'vue'
 import type { AuthOptions, BrowserAuth, Snapshot, SignInOptions } from '@seeridia/authority'
 export { createAuth } from '@seeridia/authority'
+export type { Connection, SignInOptions } from '@seeridia/authority'
 export const SeerAuth: Plugin<[options?: AuthOptions & { client?: BrowserAuth }]>
 export function useAuth(): BrowserAuth
 export function useSession(): Readonly<Ref<Snapshot>>

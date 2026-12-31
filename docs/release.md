@@ -1,4 +1,4 @@
-# Install and release · 0.4 preview
+# Install and release the SEER SDKs
 
 Download the release archives and `SHA256SUMS` from [v0.5.0](https://github.com/Seeridia/seer-sdk/releases/tag/v0.5.0) into `dist/` for a local installation. To build from source instead, use `npm ci --ignore-scripts` and `npm run verify` to produce and verify local archives. The following example runs from the SDK root and installs the management client with both executables in a disposable consumer.
 
